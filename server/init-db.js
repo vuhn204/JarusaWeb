@@ -1,4 +1,3 @@
-// Crea la base de demostración (npm run db:init) o la reinicia (npm run db:reset).
 import fs from 'node:fs'
 import path from 'node:path'
 import { describeDbError, loadDbModule, prepareEnv } from './errors.js'
@@ -26,5 +25,5 @@ try {
 const count = (t) => db.prepare(`SELECT COUNT(*) n FROM ${t}`).get().n
 console.log(`Base lista: ${path.relative(process.cwd(), file) || file}`)
 console.log(`usuarios ${count('users')} · productos ${count('products')} · listas de deseos ${count('wishlist_items')} · anuncios ${count('announcements')} · notificaciones ${count('notifications')}`)
-db.pragma('wal_checkpoint(TRUNCATE)') // deja todo en el archivo .db
+db.pragma('wal_checkpoint(TRUNCATE)')
 db.close()

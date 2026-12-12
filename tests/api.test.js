@@ -1,6 +1,3 @@
-// Pruebas de integración: API Express + archivo SQLite real (temporal).
-// Comprueba persistencia, descuentos, avisos solo a interesados, sin duplicados
-// y que los datos sobreviven a un reinicio del backend.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -25,7 +22,7 @@ const api = async (method, url, who, body) => {
   return { status: res.status, data: await res.json() }
 }
 const ADMIN = 'admin@hola.com', ANA = 'user@hola.com', LUIS = 'luis@demo.com'
-const sqlite = () => new Database(FILE, { readonly: true }) // lectura directa del archivo, sin pasar por la API
+const sqlite = () => new Database(FILE, { readonly: true })
 
 test.before(start)
 test.after(async () => { await stop(); fs.rmSync(path.dirname(FILE), { recursive: true, force: true }) })
@@ -35,7 +32,7 @@ test('5. listas de deseos independientes por cuenta', async () => {
   assert.deepEqual((await api('GET', '/api/wishlist', ANA)).data, ['p5', 'p4'])
   assert.deepEqual((await api('GET', '/api/wishlist', LUIS)).data, [])
   await api('POST', '/api/wishlist/p1', LUIS)
-  await api('POST', '/api/wishlist/p1', LUIS) // repetido: sin duplicar
+  await api('POST', '/api/wishlist/p1', LUIS)
   assert.deepEqual((await api('GET', '/api/wishlist', LUIS)).data, ['p1'])
   assert.deepEqual((await api('GET', '/api/wishlist', ANA)).data, ['p5', 'p4'])
   assert.equal((await api('GET', '/api/wishlist')).status, 401)
@@ -63,7 +60,7 @@ test('2 y 3. un descuento actualiza el precio y solo avisa a interesados', async
   assert.equal(r.status, 200)
   const row = sqlite().prepare('SELECT price, old_price FROM products WHERE id = ?').get('p4')
   assert.equal(row.price, 30)
-  assert.equal(row.old_price, 45) // conserva el precio tachado más alto
+  assert.equal(row.old_price, 45)
   assert.deepEqual(r.data.drops.map((d) => [d.productId, d.notified]), [['p4', 1]])
   const who = sqlite().prepare("SELECT user_email, old_price, new_price, link FROM notifications WHERE dedupe_key LIKE 'drop:p4:%'").all()
   assert.deepEqual(who, [{ user_email: ANA, old_price: 38, new_price: 30, link: '/tienda?producto=p4' }])
@@ -82,9 +79,9 @@ test('promoción con precio: avisa a quien tiene el producto (Luis → p1) y res
 
 test('6. sin duplicados ni avisos si el precio no baja', async () => {
   const before = sqlite().prepare('SELECT COUNT(*) c FROM notifications').get().c
-  await api('PUT', '/api/products/p4', ADMIN, { name: 'Paleta de Sombras Terra', price: 30 }) // mismo precio
-  await api('PUT', '/api/products/p4', ADMIN, { name: 'Paleta de Sombras Terra', price: 33 }) // sube
-  await api('POST', '/api/session', null, { email: ANA, name: 'Ana Pérez' }) // vuelve a reconciliar
+  await api('PUT', '/api/products/p4', ADMIN, { name: 'Paleta de Sombras Terra', price: 30 })
+  await api('PUT', '/api/products/p4', ADMIN, { name: 'Paleta de Sombras Terra', price: 33 })
+  await api('POST', '/api/session', null, { email: ANA, name: 'Ana Pérez' })
   assert.equal(sqlite().prepare('SELECT COUNT(*) c FROM notifications').get().c, before)
   const dup = sqlite().prepare('SELECT user_email, dedupe_key, COUNT(*) c FROM notifications GROUP BY 1, 2 HAVING c > 1').all()
   assert.deepEqual(dup, [])
@@ -108,4 +105,36 @@ test('4. todo permanece después de reiniciar el backend', async () => {
   assert.deepEqual((await api('GET', '/api/wishlist', LUIS)).data, before.luis)
   assert.equal((await api('GET', '/api/products')).data.find((p) => p.id === 'p4').price, 33)
   assert.equal((await api('GET', '/api/announcements')).data.length, 2)
+})
+
+test('newsletter: valida el correo y no duplica suscripciones', async () => {
+  assert.equal((await api('POST', '/api/newsletter', null, { email: 'no-es-correo' })).status, 400)
+  assert.equal((await api('POST', '/api/newsletter', null, { email: 'nuevo@demo.com' })).status, 201)
+  const again = await api('POST', '/api/newsletter', null, { email: 'NUEVO@demo.com' })
+  assert.equal(again.status, 200)
+  assert.equal(again.data.already, true)
+  const ro = sqlite()
+  assert.equal(ro.prepare('SELECT COUNT(*) c FROM subscribers').get().c, 1)
+  ro.close()
+})
+
+test('ayuda por escrito: se guarda en SQLite y solo el admin la ve y la gestiona', async () => {
+  const bad = await api('POST', '/api/messages', null, { name: '', email: 'x', message: 'corto' })
+  assert.equal(bad.status, 422)
+  assert.deepEqual(Object.keys(bad.data.errors).sort(), ['email', 'message', 'name'])
+  const ok = await api('POST', '/api/messages', null, { name: 'Luis', email: LUIS, message: '¿Hacen envíos a Piura?' })
+  assert.equal(ok.status, 201)
+  assert.equal((await api('GET', '/api/messages', ANA)).status, 403)
+  const list = (await api('GET', '/api/messages', ADMIN)).data
+  assert.equal(list.messages[0].message, '¿Hacen envíos a Piura?')
+  assert.equal(list.messages[0].answered, false)
+  assert.ok(list.subscribers.some((s) => s.email === 'nuevo@demo.com'))
+  assert.equal((await api('PUT', `/api/messages/${ok.data.id}`, ADMIN, { answered: true })).data.answered, true)
+  assert.equal((await api('PUT', '/api/messages/9999', ADMIN, { answered: true })).status, 404)
+  assert.equal((await api('DELETE', `/api/messages/${ok.data.id}`, ANA)).status, 403)
+  await api('DELETE', `/api/messages/${ok.data.id}`, ADMIN)
+  await api('DELETE', '/api/subscribers/nuevo@demo.com', ADMIN)
+  const after = (await api('GET', '/api/messages', ADMIN)).data
+  assert.equal(after.messages.length, 0)
+  assert.equal(after.subscribers.length, 0)
 })

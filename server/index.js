@@ -1,4 +1,3 @@
-// Arranque del backend: API en /api y, si existe dist/, también la web compilada.
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -28,7 +27,6 @@ if (fs.existsSync(path.join(dist, 'index.html'))) {
   app.get('*', (_req, res) => res.sendFile(path.join(dist, 'index.html')))
 }
 
-// promociones programadas que empiezan o vencen sin que nadie edite nada
 const tick = setInterval(() => { try { reconcile(db) } catch (e) { console.error('[api] Error al revisar promociones:', e.message) } }, 30000)
 
 const server = app.listen(port, () => {

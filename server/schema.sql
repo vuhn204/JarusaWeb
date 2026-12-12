@@ -1,12 +1,5 @@
--- ─────────────────────────────────────────────────────────────
--- Jarusa · Esquema SQLite (se aplica al arrancar; idempotente)
--- Persistencia real de: anuncios, precios/descuentos, listas de
--- deseos por usuario y notificaciones (con leído / no leído).
--- ─────────────────────────────────────────────────────────────
 PRAGMA foreign_keys = ON;
 
--- Cuentas conocidas por el servidor (solo correo, nombre y rol; SIN contraseñas).
--- El rol lo decide el servidor: las cuentas nuevas siempre son 'user'.
 CREATE TABLE IF NOT EXISTS users (
   email      TEXT PRIMARY KEY COLLATE NOCASE,
   name       TEXT NOT NULL,
@@ -14,7 +7,6 @@ CREATE TABLE IF NOT EXISTS users (
   created_at INTEGER NOT NULL
 );
 
--- Catálogo: aquí vive el precio oficial (normal) y el precio anterior tachado
 CREATE TABLE IF NOT EXISTS products (
   id               TEXT PRIMARY KEY,
   name             TEXT NOT NULL,
@@ -51,8 +43,6 @@ CREATE TABLE IF NOT EXISTS announcements (
 );
 CREATE INDEX IF NOT EXISTS ix_ann_state ON announcements (status, publish_at, expires_at);
 
--- Una fila por destinatario. dedupe_key + usuario es único: la misma
--- actualización nunca genera dos avisos para la misma cuenta.
 CREATE TABLE IF NOT EXISTS notifications (
   id              INTEGER PRIMARY KEY AUTOINCREMENT,
   user_email      TEXT NOT NULL REFERENCES users(email) ON DELETE CASCADE,
@@ -71,9 +61,23 @@ CREATE TABLE IF NOT EXISTS notifications (
 );
 CREATE INDEX IF NOT EXISTS ix_notif_user ON notifications (user_email, created_at DESC);
 
--- Último precio vigente ya procesado por producto (para detectar rebajas reales)
 CREATE TABLE IF NOT EXISTS product_price_state (
   product_id TEXT PRIMARY KEY REFERENCES products(id) ON DELETE CASCADE,
   price      REAL NOT NULL,
   source     TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS subscribers (
+  email      TEXT PRIMARY KEY COLLATE NOCASE,
+  created_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS messages (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  name        TEXT NOT NULL CHECK (length(name) BETWEEN 1 AND 80),
+  email       TEXT NOT NULL,
+  body        TEXT NOT NULL CHECK (length(body) BETWEEN 10 AND 2000),
+  created_at  INTEGER NOT NULL,
+  answered_at INTEGER
+);
+CREATE INDEX IF NOT EXISTS ix_messages_created ON messages (created_at DESC);

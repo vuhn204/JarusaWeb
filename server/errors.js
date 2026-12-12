@@ -1,4 +1,3 @@
-// Preparación del entorno del backend y mensajes claros para los fallos habituales al arrancar SQLite.
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -6,8 +5,6 @@ import { fileURLToPath } from 'node:url'
 const MIN_NODE = 22
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 
-// Comprueba la versión de Node.js y carga el archivo .env opcional de la raíz del proyecto.
-// Las variables ya definidas en la terminal tienen prioridad sobre las del archivo.
 export function prepareEnv() {
   const major = Number(process.versions.node.split('.')[0])
   if (major < MIN_NODE) {
@@ -18,7 +15,6 @@ export function prepareEnv() {
   if (fs.existsSync(file)) process.loadEnvFile(file)
 }
 
-// Carga db.js (y con él el módulo nativo better-sqlite3) mostrando una causa entendible si falla.
 export async function loadDbModule() {
   try {
     return await import('./db.js')
@@ -38,7 +34,6 @@ export async function loadDbModule() {
   }
 }
 
-// Traduce un error al abrir o preparar la base de datos.
 export function describeDbError(e, file) {
   const why = {
     SQLITE_BUSY: 'la base está bloqueada por otro proceso (¿hay otra instancia del servidor en marcha?).',

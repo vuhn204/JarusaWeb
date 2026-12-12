@@ -1,7 +1,3 @@
-// API REST de Jarusa (Express + SQLite).
-// Identificación de demostración: la cabecera X-User-Email indica la cuenta.
-// ⚠ No es autenticación segura (no hay contraseñas ni tokens en el servidor);
-//   el rol sí lo decide el servidor según su tabla `users`.
 import express from 'express'
 import { allAnnouncements, reconcile, rowToAnn, rowToProduct } from './db.js'
 import { annState, applyPriceEdit, validateAnnouncement } from '../src/services/promotions.js'
@@ -10,9 +6,8 @@ const round2 = (n) => Math.round(Number(n) * 100) / 100
 
 export function createApp(db) {
   const app = express()
-  app.use(express.json({ limit: '2mb' })) // imágenes de anuncios como dataURL reducido
+  app.use(express.json({ limit: '2mb' }))
 
-  // cuenta que hace la petición (si existe en la base)
   app.use((req, _res, next) => {
     const email = String(req.get('x-user-email') || '').trim()
     req.user = email ? db.prepare('SELECT * FROM users WHERE email = ?').get(email) || null : null
@@ -23,24 +18,21 @@ export function createApp(db) {
 
   app.get('/api/health', (_req, res) => res.json({ ok: true }))
 
-  // Registra (o actualiza el nombre de) la cuenta que inició sesión. Nunca eleva el rol.
   app.post('/api/session', (req, res) => {
     const email = String(req.body?.email || '').trim()
     const name = String(req.body?.name || '').trim() || email
     if (!/^\S+@\S+\.\S+$/.test(email)) return res.status(400).json({ error: 'Correo no válido.' })
     db.prepare(`INSERT INTO users (email, name, role, created_at) VALUES (?, ?, 'user', ?)
       ON CONFLICT(email) DO UPDATE SET name = excluded.name`).run(email, name, Date.now())
-    reconcile(db) // le llegan los anuncios vigentes
+    reconcile(db)
     res.json({ user: db.prepare('SELECT email, name, role FROM users WHERE email = ?').get(email) })
   })
 
-  // ── productos y descuentos ─────────────────────────────────
   app.get('/api/products', (req, res) => {
     const counts = Object.fromEntries(db.prepare('SELECT product_id, COUNT(*) n FROM wishlist_items GROUP BY product_id').all().map((r) => [r.product_id, r.n]))
     res.json(db.prepare('SELECT * FROM products').all().map((r) => ({ ...rowToProduct(r), ...(req.user?.role === 'admin' ? { wishlistCount: counts[r.id] || 0 } : {}) })))
   })
 
-  // Crea o actualiza nombre y precio. Si el precio baja, avisa a quien lo tiene en su lista.
   app.put('/api/products/:id', needAdmin, (req, res) => {
     const id = req.params.id
     const name = String(req.body?.name || '').trim()
@@ -61,11 +53,10 @@ export function createApp(db) {
 
   app.delete('/api/products/:id', needAdmin, (req, res) => {
     db.prepare('UPDATE announcements SET promo_price = NULL, product_id = NULL WHERE product_id = ?').run(req.params.id)
-    db.prepare('DELETE FROM products WHERE id = ?').run(req.params.id) // la lista de deseos se limpia en cascada
+    db.prepare('DELETE FROM products WHERE id = ?').run(req.params.id)
     res.json({ ok: true })
   })
 
-  // ── anuncios ───────────────────────────────────────────────
   app.get('/api/announcements', (req, res) => {
     const list = allAnnouncements(db)
     res.json(req.user?.role === 'admin' ? list : list.filter((a) => annState(a) === 'publicado'))
@@ -101,11 +92,10 @@ export function createApp(db) {
   app.put('/api/announcements/:id', needAdmin, saveAnn)
   app.delete('/api/announcements/:id', needAdmin, (req, res) => {
     db.prepare('DELETE FROM announcements WHERE id = ?').run(req.params.id)
-    reconcile(db) // si era una promoción vigente, vuelve el precio normal
+    reconcile(db)
     res.json({ ok: true })
   })
 
-  // ── lista de deseos (una por cuenta) ───────────────────────
   const myWishlist = (email) => db.prepare('SELECT product_id FROM wishlist_items WHERE user_email = ? ORDER BY added_at, rowid').all(email).map((r) => r.product_id)
   app.get('/api/wishlist', needUser, (req, res) => res.json(myWishlist(req.user.email)))
   app.post('/api/wishlist/:productId', needUser, (req, res) => {
@@ -118,7 +108,6 @@ export function createApp(db) {
     res.json(myWishlist(req.user.email))
   })
 
-  // ── notificaciones (leído / no leído) ──────────────────────
   app.get('/api/notifications', needUser, (req, res) => {
     res.json(db.prepare('SELECT * FROM notifications WHERE user_email = ? ORDER BY created_at DESC, id DESC LIMIT 100').all(req.user.email).map((r) => ({
       id: r.id, type: r.type, title: r.title, text: r.body, link: r.link, productId: r.product_id, ts: r.created_at, read: !!r.read_at,
@@ -131,10 +120,48 @@ export function createApp(db) {
     res.json({ updated: db.prepare('UPDATE notifications SET read_at = ? WHERE id = ? AND user_email = ? AND read_at IS NULL').run(Date.now(), req.params.id, req.user.email).changes })
   })
 
+  const EMAIL_RE = /^\S+@\S+\.\S+$/
+  app.post('/api/newsletter', (req, res) => {
+    const email = String(req.body?.email || '').trim()
+    if (!EMAIL_RE.test(email) || email.length > 120) return res.status(400).json({ error: 'Escribe un correo válido, por ejemplo nombre@correo.com.' })
+    const added = db.prepare('INSERT OR IGNORE INTO subscribers (email, created_at) VALUES (?, ?)').run(email, Date.now()).changes
+    res.status(added ? 201 : 200).json({ ok: true, already: !added })
+  })
+  app.post('/api/messages', (req, res) => {
+    const name = String(req.body?.name || '').trim()
+    const email = String(req.body?.email || '').trim()
+    const body = String(req.body?.message || '').trim()
+    const errors = {}
+    if (!name || name.length > 80) errors.name = 'Escribe tu nombre (máximo 80 caracteres).'
+    if (!EMAIL_RE.test(email)) errors.email = 'Escribe un correo válido, por ejemplo nombre@correo.com.'
+    if (body.length < 10 || body.length > 2000) errors.message = 'Cuéntanos tu consulta con al menos 10 caracteres (máximo 2000).'
+    if (Object.keys(errors).length) return res.status(422).json({ errors })
+    const id = db.prepare('INSERT INTO messages (name, email, body, created_at) VALUES (?, ?, ?, ?)').run(name, email, body, Date.now()).lastInsertRowid
+    res.status(201).json({ id: Number(id) })
+  })
+  const rowToMsg = (r) => ({ id: r.id, name: r.name, email: r.email, message: r.body, ts: r.created_at, answered: !!r.answered_at })
+  app.get('/api/messages', needAdmin, (_req, res) => {
+    res.json({
+      messages: db.prepare('SELECT * FROM messages ORDER BY created_at DESC, id DESC LIMIT 200').all().map(rowToMsg),
+      subscribers: db.prepare('SELECT email, created_at ts FROM subscribers ORDER BY created_at DESC').all(),
+    })
+  })
+  app.put('/api/messages/:id', needAdmin, (req, res) => {
+    const changes = db.prepare('UPDATE messages SET answered_at = ? WHERE id = ?').run(req.body?.answered ? Date.now() : null, req.params.id).changes
+    if (!changes) return res.status(404).json({ error: 'El mensaje no existe.' })
+    res.json(rowToMsg(db.prepare('SELECT * FROM messages WHERE id = ?').get(req.params.id)))
+  })
+  app.delete('/api/messages/:id', needAdmin, (req, res) => {
+    db.prepare('DELETE FROM messages WHERE id = ?').run(req.params.id)
+    res.json({ ok: true })
+  })
+  app.delete('/api/subscribers/:email', needAdmin, (req, res) => {
+    db.prepare('DELETE FROM subscribers WHERE email = ?').run(req.params.email)
+    res.json({ ok: true })
+  })
+
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Ruta no encontrada.' }))
 
-  // Errores no controlados: siempre JSON con un mensaje legible (nunca la página HTML de Express)
-  // Express reconoce el manejador de errores por sus cuatro parámetros
   app.use((err, _req, res, _next) => {
     if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'El contenido enviado no es JSON válido.' })
     if (err.type === 'entity.too.large') return res.status(413).json({ error: 'El contenido enviado es demasiado grande (máximo 2 MB).' })

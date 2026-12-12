@@ -2,14 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { useApp } from '../context/AppContext'
 import { Modal } from './ui'
 
-/* Tutorial de la tienda: un solo componente para visitantes, clientes y
-   administradores. Se abre desde el menú de accesibilidad (personita), que
-   está en todas las cabeceras, incluidas las de inicio de sesión. */
 export const OPEN_TUTORIAL = 'jarusa:tutorial'
 export const openTutorial = () => window.dispatchEvent(new Event(OPEN_TUTORIAL))
 
 const COMMON = [
-  ['Accesibilidad', 'El icono de la personita, arriba a la derecha, abre las opciones: paletas para daltonismo, tema claro u oscuro, temperatura visual, texto grande, modo lector de pantalla y avisos visuales, con sonido o vibración. Tus elecciones se recuerdan en este navegador.'],
+  ['Accesibilidad', 'El icono de la personita, arriba a la derecha, abre las opciones: paletas para daltonismo, tema claro, oscuro o de alto contraste, temperatura visual, texto grande, modo lector de pantalla y avisos visuales, con sonido o vibración. Tus elecciones se recuerdan en este navegador.'],
   ['Teclado y lector de pantalla', 'Con Tab recorres enlaces y botones; con Mayús + Tab vuelves atrás. Al cargar una página, el primer enlace salta al contenido principal. Escape cierra ventanas y menús, y el foco vuelve al botón que los abrió.'],
 ]
 const STEPS = {
@@ -27,10 +24,10 @@ const STEPS = {
     ...COMMON,
   ],
   admin: [
-    ['Panel de administración', 'El menú lateral reúne Panel, Productos, Pedidos, Clientes, Reportes y Anuncios.'],
+    ['Panel de administración', 'El menú lateral reúne Panel, Productos, Pedidos, Clientes, Reportes, Anuncios y Mensajes.'],
     ['Anuncios y promociones', 'En «Anuncios» creas novedades, anuncios o promociones con título, contenido, producto relacionado, imagen opcional, estado y fechas de publicación y expiración. Al publicarse, todas las cuentas reciben un aviso.'],
     ['Descuentos y lista de deseos', 'Si bajas el precio de un producto (editándolo o con una promoción con precio promocional), solo se avisa a los clientes que lo tienen en su lista de deseos, una sola vez por cada cambio. Si el precio sube o no cambia, no se envía ningún aviso.'],
-    ['Pedidos', 'Al cambiar el estado de un pedido, el cliente recibe un aviso en su campanita.'],
+    ['Pedidos', 'Al cambiar el estado de un pedido, el cliente recibe un aviso en su campanita. Si lo cancelas, las unidades vuelven al stock y se descuentan los puntos de esa compra.'],
     ...COMMON,
   ],
 }
@@ -45,7 +42,6 @@ export function TutorialHost() {
     window.addEventListener(OPEN_TUTORIAL, h)
     return () => window.removeEventListener(OPEN_TUTORIAL, h)
   }, [])
-  // al cambiar de paso, el foco va al título del paso para que el lector lo lea
   useEffect(() => { if (open && i > 0) head.current?.focus() }, [i, open])
   const steps = STEPS[user ? (user.role === 'admin' ? 'admin' : 'user') : 'guest']
   const [title, text] = steps[Math.min(i, steps.length - 1)]

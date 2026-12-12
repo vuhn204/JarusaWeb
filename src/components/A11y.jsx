@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { AlertCircle, Bell, BookOpen, Check, Eye, Info, Megaphone, Moon, Pin, PersonStanding, Smartphone, Sun, Tag, Thermometer, Trash2, Truck, Type, Volume2, X } from 'lucide-react'
+import { AlertCircle, Bell, BookOpen, Check, Contrast, Eye, Info, Megaphone, Moon, Pin, PersonStanding, Smartphone, Sun, Tag, Thermometer, Trash2, Truck, Type, Volume2, X } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { useClickOutside } from './Header'
 import { canVibrate } from '../utils/alertCues'
@@ -12,13 +12,18 @@ export const CB_MODES = [
   { id: 'tritan', name: 'Tritanopía', hint: 'Dificultad con azules y amarillos · la tienda usa rojos', sw: 'bg-[#991b1b]' },
 ]
 
+const THEMES = [
+  ['light', 'Claro', Sun],
+  ['dark', 'Oscuro', Moon],
+  ['hc', 'Alto contraste', Contrast],
+]
+
 export const TEMPS = [
   ['warm', 'Cálida'],
   ['neutral', 'Neutra'],
   ['cool', 'Fría'],
 ]
 
-/* Interruptor accesible (role="switch") */
 export function Switch({ on, onChange, label, hint, icon, id, disabled = false }) {
   return (
     <button type="button" role="switch" aria-checked={on} id={id} disabled={disabled} onClick={() => onChange(!on)} className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left hover:bg-jar-50 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-transparent">
@@ -36,13 +41,13 @@ export function Switch({ on, onChange, label, hint, icon, id, disabled = false }
 
 const hhmm = (ts) => new Date(ts).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
 
-/* Botón + panel de accesibilidad (header) */
 export function A11yMenu({ className = '' }) {
   const { a11y, setA, notify, toastLog, clearToastLog } = useApp()
   const nav = useNavigate()
   const [open, setOpen] = useState(false)
   const ref = useClickOutside(open, () => setOpen(false))
   const vib = canVibrate()
+  const theme = a11y.hc ? 'hc' : a11y.dark ? 'dark' : 'light'
   const Head = ({ children }) => <h3 className="px-3 pb-0.5 pt-2.5 text-[9px] font-extrabold uppercase tracking-widest text-neutral-500">{children}</h3>
   const smallBtn = 'rounded-full border border-neutral-300 px-3 py-1 text-[10px] font-bold text-neutral-700 hover:bg-jar-50'
   return (
@@ -59,14 +64,15 @@ export function A11yMenu({ className = '' }) {
 
           <Head>Apariencia</Head>
           <div className="mx-3 grid grid-cols-2 gap-1 rounded-xl bg-neutral-100 p-1" role="group" aria-label="Tema de color">
-            {[[false, 'Claro', Sun], [true, 'Oscuro', Moon]].map(([v, l, Ico]) => (
-              <button key={l} aria-pressed={a11y.dark === v} onClick={() => setA({ dark: v })} className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-[11px] font-bold ${a11y.dark === v ? 'bg-white text-jar-700 shadow-sm' : 'text-neutral-600'}`}><Ico size={13} aria-hidden="true" />{l}</button>
+            {THEMES.map(([v, l, Ico]) => (
+              <button key={v} aria-pressed={theme === v} aria-describedby={v === 'hc' ? 'hc-note' : undefined} onClick={() => setA({ dark: v === 'dark', hc: v === 'hc' })} className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-[11px] font-bold ${v === 'hc' ? 'col-span-2' : ''} ${theme === v ? 'seg-on bg-white text-jar-700 shadow-sm' : 'text-neutral-600'}`}><Ico size={13} aria-hidden="true" />{l}</button>
             ))}
           </div>
+          <p id="hc-note" className="mx-3 mt-1 text-[10px] leading-tight text-neutral-500">Alto contraste: fondo negro, texto blanco y botones amarillos, para baja visión.</p>
           <p id="temp-hint" className="mx-3 mt-2.5 flex items-center gap-1.5 text-[11px] font-bold text-neutral-800"><Thermometer size={13} className="text-jar-600" aria-hidden="true" />Temperatura visual</p>
           <div className="mx-3 mt-1 grid grid-cols-3 gap-1 rounded-xl bg-neutral-100 p-1" role="group" aria-labelledby="temp-hint" aria-describedby="temp-note">
             {TEMPS.map(([v, l]) => (
-              <button key={v} aria-pressed={(a11y.temp || 'neutral') === v} onClick={() => setA({ temp: v })} className={`rounded-lg py-1.5 text-[11px] font-bold ${(a11y.temp || 'neutral') === v ? 'bg-white text-jar-700 shadow-sm' : 'text-neutral-600'}`}>{l}</button>
+              <button key={v} aria-pressed={(a11y.temp || 'neutral') === v} onClick={() => setA({ temp: v })} className={`rounded-lg py-1.5 text-[11px] font-bold ${(a11y.temp || 'neutral') === v ? 'seg-on bg-white text-jar-700 shadow-sm' : 'text-neutral-600'}`}>{l}</button>
             ))}
           </div>
           <p id="temp-note" className="mx-3 mt-1 text-[10px] leading-tight text-neutral-500">Ajuste de comodidad para la vista. No trata ni corrige problemas visuales.</p>
@@ -80,7 +86,7 @@ export function A11yMenu({ className = '' }) {
           <p className="px-3 text-[10px] leading-tight text-neutral-500">Los avisos siempre se muestran con texto en pantalla. El sonido y la vibración son un complemento.</p>
           <Switch on={a11y.deaf} onChange={(v) => setA({ deaf: v })} label="Alertas visuales" hint="Avisos grandes con texto, icono y destello de pantalla" icon={<Bell size={15} />} />
           <Switch on={a11y.sound} onChange={(v) => setA({ sound: v })} label="Sonido en los avisos" hint="Un tono para éxito y dos tonos graves para error" icon={<Volume2 size={15} />} />
-          <Switch on={a11y.vibrate && vib} disabled={!vib} onChange={(v) => { setA({ vibrate: v }); if (v && vib) { try { navigator.vibrate(150) } catch { /* sin soporte */ } } }} label="Vibración" hint={vib ? 'Vibra el dispositivo en éxitos y errores' : 'Este dispositivo o navegador no admite vibración'} icon={<Smartphone size={15} />} />
+          <Switch on={a11y.vibrate && vib} disabled={!vib} onChange={(v) => { setA({ vibrate: v }); if (v && vib) { try { navigator.vibrate(150) } catch {} } }} label="Vibración" hint={vib ? 'Vibra el dispositivo en éxitos y errores' : 'Este dispositivo o navegador no admite vibración'} icon={<Smartphone size={15} />} />
           <Switch on={a11y.keep} onChange={(v) => setA({ keep: v })} label="Mantener los avisos" hint="Las confirmaciones no se cierran solas. Los errores siempre se cierran a mano." icon={<Pin size={15} />} />
           <div className="mt-1 flex flex-wrap gap-2 px-3">
             <button type="button" className={smallBtn} onClick={() => notify('Así se ve un aviso de éxito.')}>Probar aviso de éxito</button>
@@ -111,7 +117,7 @@ export function A11yMenu({ className = '' }) {
   )
 }
 
-const ICON = { ok: [Check, 'bg-emerald-50 text-emerald-600'], err: [AlertCircle, 'bg-rose-50 text-rose-600'], ship: [Truck, 'bg-sky-50 text-sky-700'], info: [Bell, 'bg-jar-50 text-jar-600'], promo: [Tag, 'bg-jar-50 text-jar-600'] }
+const ICON = { ok: [Check, 'bg-emerald-50 text-emerald-700'], err: [AlertCircle, 'bg-rose-50 text-rose-600'], ship: [Truck, 'bg-sky-50 text-sky-700'], info: [Bell, 'bg-jar-50 text-jar-600'], promo: [Tag, 'bg-jar-50 text-jar-600'] }
 const ago = (ts) => {
   const m = Math.round((Date.now() - ts) / 60000)
   if (m < 1) return 'ahora'
@@ -122,7 +128,6 @@ const ago = (ts) => {
 
 export const OPEN_BELL = 'jarusa:open-bell'
 
-/* Campanita: historial de actividad, anuncios y bajadas de precio (usuarios registrados) */
 export function Bell_() {
   const { notes, unread, markAllRead, a11y } = useApp()
   const nav = useNavigate()
@@ -178,9 +183,6 @@ export function Bell_() {
   )
 }
 
-/* Indicador fijo de alertas sin leer (con «Alertas visuales»).
-   Color universal amarillo/negro: no depende de la paleta de daltonismo y
-   sigue visible al desplazarse. Se coloca abajo a la derecha, fuera del encabezado. */
 export function AlertBeacon() {
   const { user, unread, a11y } = useApp()
   const show = !!user && a11y.deaf && unread > 0

@@ -1,11 +1,3 @@
-// ─────────────────────────────────────────────────────────────
-// Anuncios, promociones, descuentos y avisos a la lista de deseos.
-//
-// Lógica pura (sin React ni almacenamiento): recibe el estado y devuelve
-// resultados. La usan tanto el frontend como el servidor (server/db.js y
-// server/app.js) y se prueba con `npm test`.
-// ─────────────────────────────────────────────────────────────
-
 export const ANN_KINDS = [
   { id: 'novedad', label: 'Novedad' },
   { id: 'anuncio', label: 'Anuncio' },
@@ -18,7 +10,6 @@ export const ANN_STATES = { borrador: 'Borrador', programado: 'Programado', publ
 const t = (iso) => (iso ? new Date(iso).getTime() : NaN)
 const round2 = (n) => Math.round(Number(n) * 100) / 100
 
-/** Estado real de un anuncio en un instante dado. */
 export function annState(a, now = Date.now()) {
   if (a.status === 'archivado') return 'archivado'
   if (a.status !== 'publicado') return 'borrador'
@@ -28,7 +19,6 @@ export function annState(a, now = Date.now()) {
 }
 export const isActive = (a, now = Date.now()) => annState(a, now) === 'publicado'
 
-/** Valida un anuncio antes de guardarlo. Devuelve { campo: mensaje }. */
 export function validateAnnouncement(a, products = []) {
   const e = {}
   const title = (a.title || '').trim()
@@ -56,10 +46,6 @@ export function validateAnnouncement(a, products = []) {
   return e
 }
 
-/**
- * Catálogo con el precio vigente: si hay una promoción publicada y en fecha
- * con precio menor al precio base, ese es el precio que ve y paga el cliente.
- */
 export function effectiveProducts(products, announcements, now = Date.now()) {
   const best = {}
   for (const a of announcements) {
@@ -74,7 +60,6 @@ export function effectiveProducts(products, announcements, now = Date.now()) {
   })
 }
 
-/** Precio guardado tras editar un producto: mantiene el precio tachado cuando baja. */
 export function applyPriceEdit(prev, next, now = Date.now()) {
   const out = { ...prev, ...next }
   if (!prev || next.price === undefined || Number(next.price) === Number(prev.price)) return out
@@ -84,20 +69,11 @@ export function applyPriceEdit(prev, next, now = Date.now()) {
   return out
 }
 
-/** Correos que tienen el producto en su lista de deseos. */
 export const interestedUsers = (wishlists, productId) =>
   Object.entries(wishlists || {}).filter(([, ids]) => Array.isArray(ids) && ids.includes(productId)).map(([email]) => email)
 
 const money = (n) => 'S/ ' + Number(n).toFixed(2)
 
-/**
- * Compara el precio vigente con el último precio conocido y genera los avisos.
- *  - Solo si el precio BAJÓ de verdad (no si sube o se mantiene).
- *  - Solo a quien tiene el producto en su lista de deseos.
- *  - Cada aviso tiene una clave única (producto + usuario + origen + precio):
- *    la misma actualización nunca se avisa dos veces.
- * Devuelve { notes, lastPrices, drops, changed }.
- */
 export function reconcilePriceDrops({ products, lastPrices = {}, wishlists = {}, sentKeys = [], now = Date.now() }) {
   const sent = new Set(sentKeys)
   const next = { ...lastPrices }
@@ -130,7 +106,6 @@ export function reconcilePriceDrops({ products, lastPrices = {}, wishlists = {},
   return { notes, lastPrices: next, drops, changed: changed || notes.length > 0 }
 }
 
-/** Un aviso general (para todas las cuentas) por cada anuncio cuando entra en vigencia. */
 export function announcementNotes({ announcements, sentKeys = [], products = [], now = Date.now() }) {
   const sent = new Set(sentKeys)
   const notes = []

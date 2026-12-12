@@ -1,16 +1,17 @@
 import { useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { BarChart3, ClipboardList, Heart, LayoutGrid, LogOut, MapPin, Megaphone, Package, User, Users } from 'lucide-react'
+import { BarChart3, ClipboardList, Heart, LayoutGrid, LogOut, Mail, MapPin, Megaphone, Package, User, Users } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { Avatar } from './ui'
 import Header from './Header'
 
-// ── Layout con sidebar: cuenta de usuario y panel de administración ──
+export const CAT_COLORS = { Labiales: 'rgb(var(--b1))', Ojos: 'rgb(var(--b2))', Rostro: 'rgb(var(--jar-300))', Uñas: 'rgb(var(--jar-800))', Otros: 'rgb(var(--jar-200))' }
+
 export function SidebarShell({ admin }) {
   const { user, logout } = useApp()
   const nav = useNavigate()
   const items = admin
-    ? [['/admin', 'Panel', 'LayoutGrid', true], ['/admin/productos', 'Productos', 'Package'], ['/admin/pedidos', 'Pedidos', 'ClipboardList'], ['/admin/clientes', 'Clientes', 'Users'], ['/admin/reportes', 'Reportes', 'BarChart3'], ['/admin/anuncios', 'Anuncios', 'Megaphone']]
+    ? [['/admin', 'Panel', 'LayoutGrid', true], ['/admin/productos', 'Productos', 'Package'], ['/admin/pedidos', 'Pedidos', 'ClipboardList'], ['/admin/clientes', 'Clientes', 'Users'], ['/admin/reportes', 'Reportes', 'BarChart3'], ['/admin/anuncios', 'Anuncios', 'Megaphone'], ['/admin/mensajes', 'Mensajes', 'Mail']]
     : [['/cuenta', 'Resumen', 'LayoutGrid', true], ['/cuenta/pedidos', 'Mis Pedidos', 'Package'], ['/cuenta/deseos', 'Lista de Deseos', 'Heart'], ['/cuenta/direcciones', 'Mis Direcciones', 'MapPin'], ['/cuenta/analitica', 'Analítica', 'BarChart3'], ['/cuenta/perfil', 'Perfil', 'User']]
   return (
     <div className="flex h-screen flex-col">
@@ -40,7 +41,6 @@ export function SidebarShell({ admin }) {
           </div>
         </aside>
         <div className="min-w-0 flex-1 overflow-auto">
-          {/* navegación móvil */}
           <nav aria-label={admin ? 'Administración' : 'Mi cuenta'} className="flex gap-1 overflow-x-auto bg-side p-2 md:hidden">
             {items.map(([to, label, , end]) => (
               <NavLink key={to} to={to} end={!!end} className={({ isActive }) => `whitespace-nowrap rounded-full px-3 py-1.5 text-[11px] font-semibold ${isActive ? 'bg-brand text-white' : 'bg-white text-neutral-600'}`}>{label}</NavLink>
@@ -53,10 +53,9 @@ export function SidebarShell({ admin }) {
   )
 }
 
-const ICONS = { LayoutGrid, Package, Heart, MapPin, User, BarChart3, ClipboardList, Users, Megaphone }
+const ICONS = { LayoutGrid, Package, Heart, MapPin, User, BarChart3, ClipboardList, Users, Megaphone, Mail }
 const NavIcon = ({ name }) => { const I = ICONS[name] || LayoutGrid; return <I size={15} aria-hidden="true" /> }
 
-// ── Gráficos SVG sin dependencias ──
 export function Donut({ data, center, sub }) {
   const total = data.reduce((s, d) => s + d.v, 0) || 1
   let acc = 0
@@ -96,14 +95,14 @@ export function AreaChart({ values, labels, height = 190 }) {
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Ventas mensuales" onMouseLeave={() => setHover(null)}>
       <defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="rgb(var(--jar-500))" stopOpacity=".35" /><stop offset="1" stopColor="rgb(var(--jar-500))" stopOpacity="0" /></linearGradient></defs>
-      {[0, 1, 2, 3, 4].map((i) => { const v = (max / 4) * i; return <g key={i}><line x1={pl} x2={W - 8} y1={y(v)} y2={y(v)} stroke="#eee" /><text x={pl - 6} y={y(v) + 3} textAnchor="end" fontSize="9" fill="#999">{v}</text></g> })}
+      {[0, 1, 2, 3, 4].map((i) => { const v = (max / 4) * i; return <g key={i}><line x1={pl} x2={W - 8} y1={y(v)} y2={y(v)} className="stroke-neutral-200" /><text x={pl - 6} y={y(v) + 3} textAnchor="end" fontSize="9" fill="currentColor" className="text-neutral-500">{v}</text></g> })}
       <path d={`${line} L${x(values.length - 1)},${y(0)} L${x(0)},${y(0)} Z`} fill="url(#ag)" />
       <path d={line} fill="none" stroke="rgb(var(--b1))" strokeWidth="1.6" />
       {values.map((v, i) => (
         <g key={i} onMouseEnter={() => setHover(i)}>
           <rect x={x(i) - 16} y="0" width="32" height={H} fill="transparent" />
           <circle cx={x(i)} cy={y(v)} r={hover === i ? 4.5 : 2.5} fill="rgb(var(--b1))" />
-          <text x={x(i)} y={H - 6} textAnchor="middle" fontSize="9" fill="#999">{labels[i]}</text>
+          <text x={x(i)} y={H - 6} textAnchor="middle" fontSize="9" fill="currentColor" className="text-neutral-500">{labels[i]}</text>
         </g>
       ))}
       {hover !== null && (

@@ -3,12 +3,13 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { Check, Lock, Minus, Plus, ShieldCheck, Trash2, Zap } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import SubNav from '../components/SubNav'
-import { Field, ProductImg } from '../components/ui'
+import { Field, ProductImg, TermsCheck } from '../components/ui'
+import { PHONE_HINT, cardDigits, expError, formatCard, formatExp, isPhone } from '../utils/validate'
+import { formatAddress, orderPoints } from '../services/orders'
 import { CATEGORIES, DISTRICTS, CITIES, fmtDate, money, orderCode } from '../data/mock'
 
 const FREE_FROM = 100
 
-/* ───────────────────────── CARRITO ───────────────────────── */
 export function Cart() {
   const { cartLines, cartCount, totals, setQty, removeFromCart, applyCoupon, coupon, products, cart, addToCart } = useApp()
   const nav = useNavigate()
@@ -35,7 +36,7 @@ export function Cart() {
             <>
               <div className="card mb-4 p-3.5">
                 <div className="mb-1.5 flex items-center justify-between text-[11px]">
-                  <span className="font-medium text-neutral-600">{missing > 0 ? <>Te faltan <b>{money(missing)}</b> para tener envío gratis</> : <b className="text-emerald-600">¡Tienes envío gratis!</b>}</span>
+                  <span className="font-medium text-neutral-600">{missing > 0 ? <>Te faltan <b>{money(missing)}</b> para tener envío gratis</> : <b className="text-emerald-700">¡Tienes envío gratis!</b>}</span>
                   <span className="text-neutral-400">{money(sub)} / {money(FREE_FROM)}</span>
                 </div>
                 <div className="h-1.5 overflow-hidden rounded-full bg-neutral-100"><i className="block h-full rounded-full bg-brand transition-all" style={{ width: `${Math.min(100, (sub / FREE_FROM) * 100)}%` }} /></div>
@@ -43,7 +44,7 @@ export function Cart() {
 
               <div className="card overflow-hidden">
                 <table className="w-full">
-                  <thead className="bg-neutral-100"><tr><th className="th">Producto</th><th className="th text-center">Cant.</th><th className="th hidden sm:table-cell">Precio</th><th className="th">Total</th><th /></tr></thead>
+                  <thead className="bg-neutral-100"><tr><th className="th">Producto</th><th className="th text-center">Cant.</th><th className="th hidden sm:table-cell">Precio</th><th className="th">Total</th><th className="th"><span className="sr-only">Quitar</span></th></tr></thead>
                   <tbody>
                     {cartLines.map(({ product: p, qty }) => (
                       <tr key={p.id} className="border-t border-neutral-100">
@@ -83,14 +84,14 @@ export function Cart() {
             <div className="flex justify-between"><dt>Subtotal ({cartCount} productos)</dt><dd className="font-semibold">{money(totals.subtotal)}</dd></div>
             <div className="flex justify-between"><dt>Envío</dt><dd className="font-semibold">{totals.shipping === 0 ? 'Gratis' : money(totals.shipping)}</dd></div>
             <div className="flex justify-between"><dt>Impuestos</dt><dd className="font-semibold">{money(totals.tax)}</dd></div>
-            {totals.discount > 0 && <div className="flex justify-between text-emerald-600"><dt>Cupón {coupon.code}</dt><dd className="font-semibold">− {money(totals.discount)}</dd></div>}
+            {totals.discount > 0 && <div className="flex justify-between text-emerald-700"><dt>Cupón {coupon.code}</dt><dd className="font-semibold">− {money(totals.discount)}</dd></div>}
           </dl>
           <div className="my-3 flex gap-2">
             <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Código de cupón" className="input" aria-label="Código de cupón" />
             <button onClick={() => applyCoupon(code)} className="btn-outline !px-4">APLICAR</button>
           </div>
           <div className="flex items-baseline justify-between border-t border-neutral-100 pt-3"><span className="text-xs font-bold">Total</span><b className="text-2xl font-extrabold text-neutral-800">{money(totals.total)}</b></div>
-          <p className="mt-3 flex items-center gap-1.5 rounded-lg bg-neutral-100 px-3 py-2 text-[10px] text-neutral-600"><Zap size={11} className="text-jar-600" />Ganarás {Math.round(totals.total)} puntos Jarusa con esta compra</p>
+          <p className="mt-3 flex items-center gap-1.5 rounded-lg bg-neutral-100 px-3 py-2 text-[10px] text-neutral-600"><Zap size={11} className="text-jar-600" />Ganarás {orderPoints(totals.total)} puntos Jarusa con esta compra</p>
           <button disabled={!cartLines.length} onClick={() => nav('/pagar')} className="btn mt-4 w-full">PROCEDER AL PAGO</button>
           <p className="mt-3 text-center text-[10px] text-neutral-400">Pago 100% seguro · Envíos a todo el Perú</p>
         </aside>
@@ -99,7 +100,6 @@ export function Cart() {
   )
 }
 
-/* ───────────────────────── PAGO ───────────────────────── */
 export const Stepper = ({ step }) => (
   <ol className="flex items-center gap-2 text-[11px] font-semibold text-neutral-500">
     {['Carrito', 'Pago', 'Confirmación'].map((s, i) => {
@@ -116,16 +116,16 @@ export const Stepper = ({ step }) => (
 )
 
 export function Checkout() {
-  const { user, cartLines, cartCount, totals, placeOrder, addresses, notify, failPayment, shipDraft, setShipDraft } = useApp()
+  const { user, cartLines, cartCount, totals, placeOrder, addresses, setAddresses, notify, failPayment, shipDraft, setShipDraft } = useApp()
   const nav = useNavigate()
   const a = shipDraft || addresses.find((x) => x.main) || addresses[0] || {}
-  const [edit, setEdit] = useState(false)
+  const [edit, setEdit] = useState(!a.line)
   const [ship, setShipState] = useState({ name: user?.first ? `${user.first} ${user.last}` : user?.name || '', phone: user?.phone || '', line: a.line || '', district: a.district || DISTRICTS[0], city: a.city || CITIES[0], ref: a.ref || '' })
   const setShip = (next) => { setShipState(next); setShipDraft({ line: next.line, district: next.district, city: next.city, ref: next.ref }) }
   const [pay, setPay] = useState('Tarjeta')
-  const [card, setCard] = useState({ num: '4532 1234 5678 4821', holder: `${user?.first || ''} ${user?.last || ''}`.trim(), exp: '08 / 27', cvv: '' })
+  const [card, setCard] = useState({ num: '', holder: `${user?.first || ''} ${user?.last || ''}`.trim(), exp: '', cvv: '' })
   const [yape, setYape] = useState({ phone: user?.phone || '', op: '' })
-  const [terms, setTerms] = useState(true)
+  const [terms, setTerms] = useState(false)
   const [err, setErr] = useState('')
   const done = useRef(false)
   const set = (k) => (e) => { setShip({ ...ship, [k]: e.target.value }); setErr('') }
@@ -133,16 +133,25 @@ export function Checkout() {
   if (!cartLines.length && !done.current) return <Navigate to="/carrito" replace />
 
   const submit = () => {
-    if (!ship.name || !ship.line || !ship.phone) return setErr('Completa nombre, teléfono y dirección de envío.')
-    if (pay === 'Tarjeta' && (card.num.replace(/\D/g, '').length < 16 || card.cvv.length < 3)) return setErr('Revisa el número de tarjeta y escribe el CVV (3 dígitos).')
-    if ((pay === 'Yape' || pay === 'Plin') && !yape.op.trim()) return setErr(`Escribe el código de aprobación de ${pay}.`)
+    const fail = (m, open = false) => { if (open) setEdit(true); setErr(m) }
+    if (!ship.name.trim() || ship.line.trim().length < 5 || !ship.phone.trim()) return fail('Completa nombre, teléfono y dirección de envío (calle y número).', true)
+    if (!isPhone(ship.phone)) return fail(PHONE_HINT, true)
+    if (pay === 'Tarjeta') {
+      if (cardDigits(card.num).length !== 16) return fail('El número de tarjeta debe tener 16 dígitos.')
+      if (!card.holder.trim()) return fail('Escribe el nombre del titular de la tarjeta.')
+      const ex = expError(card.exp)
+      if (ex) return fail(ex)
+      if (card.cvv.length !== 3) return fail('Escribe el CVV: los 3 dígitos del reverso de la tarjeta.')
+    }
+    if ((pay === 'Yape' || pay === 'Plin') && !isPhone(yape.phone)) return fail(`Escribe el celular con el que pagaste por ${pay}.`)
+    if ((pay === 'Yape' || pay === 'Plin') && !/^\d{4,8}$/.test(yape.op.trim())) return fail(`Escribe el código de aprobación de ${pay} (solo números, por ejemplo 123456).`)
     if (!terms) return setErr('Debes aceptar los Términos y Condiciones.')
-    // Demo: una tarjeta terminada en 0000 simula un pago rechazado
-    if (pay === 'Tarjeta' && card.num.replace(/\D/g, '').endsWith('0000')) { setErr('Tu banco rechazó el pago. Prueba con otra tarjeta o con Yape.'); return failPayment('Pago rechazado por el banco: tu compra no se realizó.') }
+    if (pay === 'Tarjeta' && cardDigits(card.num).endsWith('0000')) { setErr('Tu banco rechazó el pago. Prueba con otra tarjeta o con Yape.'); return failPayment('Pago rechazado por el banco: tu compra no se realizó.') }
     const method = pay === 'Tarjeta' ? 'Visa' : pay === 'Contra entrega' ? 'Contra entrega' : pay
     done.current = true
-    const order = placeOrder({ pay: method, address: `${ship.line}, ${ship.district}` })
-    nav('/exito', { state: { id: order.id, card: pay === 'Tarjeta' ? card.num.slice(-4) : null } })
+    if (!addresses.length) setAddresses([{ id: 'a' + Date.now(), label: 'Casa', line: ship.line.trim(), district: ship.district, city: ship.city, zip: '', ref: ship.ref.trim(), main: true }])
+    const order = placeOrder({ pay: method, address: formatAddress(ship), recipient: { name: ship.name.trim(), phone: ship.phone.trim() } })
+    nav('/exito', { state: { id: order.id, card: pay === 'Tarjeta' ? cardDigits(card.num).slice(-4) : null } })
     notify('¡Pago realizado!')
   }
 
@@ -156,8 +165,8 @@ export function Checkout() {
               <div className="mb-3 flex items-center justify-between"><h2 className="text-xs font-extrabold text-neutral-800">1 · Dirección de envío</h2><button onClick={() => setEdit(!edit)} className="text-[11px] font-bold text-jar-600 hover:underline">{edit ? 'Listo' : 'Editar'}</button></div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="Nombres"><input className="input disabled:bg-neutral-50" disabled={!edit} value={ship.name} onChange={set('name')} /></Field>
-                <Field label="Teléfono"><input className="input disabled:bg-neutral-50" disabled={!edit} value={ship.phone} onChange={set('phone')} /></Field>
-                <Field label="Dirección" className="sm:col-span-2"><input className="input disabled:bg-neutral-50" disabled={!edit} value={ship.line} onChange={set('line')} /></Field>
+                <Field label="Teléfono"><input className="input disabled:bg-neutral-50" type="tel" inputMode="tel" placeholder="+51 999 999 999" disabled={!edit} value={ship.phone} onChange={set('phone')} /></Field>
+                <Field label="Dirección" className="sm:col-span-2"><input className="input disabled:bg-neutral-50" placeholder="Calle, número y, si aplica, departamento" disabled={!edit} value={ship.line} onChange={set('line')} /></Field>
                 <div className="grid gap-3 sm:col-span-2 sm:grid-cols-3">
                   <Field label="Distrito"><select className="input disabled:bg-neutral-50" disabled={!edit} value={ship.district} onChange={set('district')}>{DISTRICTS.map((d) => <option key={d}>{d}</option>)}</select></Field>
                   <Field label="Ciudad"><select className="input disabled:bg-neutral-50" disabled={!edit} value={ship.city} onChange={set('city')}>{CITIES.map((d) => <option key={d}>{d}</option>)}</select></Field>
@@ -177,19 +186,19 @@ export function Checkout() {
               </div>
               {pay === 'Tarjeta' && (
                 <div className="pop mt-4 grid gap-3 sm:grid-cols-3">
-                  <Field label="Número de tarjeta" className="sm:col-span-3"><input className="input" inputMode="numeric" value={card.num} onChange={(e) => setCard({ ...card, num: e.target.value.replace(/[^\d ]/g, '').slice(0, 19) })} /></Field>
-                  <Field label="Titular de la tarjeta"><input className="input" value={card.holder} onChange={(e) => setCard({ ...card, holder: e.target.value })} /></Field>
-                  <Field label="Vencimiento"><input className="input" value={card.exp} onChange={(e) => setCard({ ...card, exp: e.target.value })} /></Field>
-                  <Field label="CVV"><input className="input" type="password" inputMode="numeric" maxLength={3} placeholder="•••" value={card.cvv} onChange={(e) => setCard({ ...card, cvv: e.target.value.replace(/\D/g, '') })} /></Field>
+                  <Field label="Número de tarjeta" className="sm:col-span-3"><input className="input" inputMode="numeric" autoComplete="cc-number" placeholder="4242 4242 4242 4242" value={card.num} onChange={(e) => { setCard({ ...card, num: formatCard(e.target.value) }); setErr('') }} /></Field>
+                  <Field label="Titular de la tarjeta"><input className="input" autoComplete="cc-name" value={card.holder} onChange={(e) => { setCard({ ...card, holder: e.target.value }); setErr('') }} /></Field>
+                  <Field label="Vencimiento"><input className="input" inputMode="numeric" autoComplete="cc-exp" placeholder="MM / AA" value={card.exp} onChange={(e) => { setCard({ ...card, exp: formatExp(e.target.value) }); setErr('') }} /></Field>
+                  <Field label="CVV"><input className="input" type="password" inputMode="numeric" maxLength={3} placeholder="•••" autoComplete="cc-csc" value={card.cvv} onChange={(e) => { setCard({ ...card, cvv: e.target.value.replace(/\D/g, '') }); setErr('') }} /></Field>
                 </div>
               )}
               {(pay === 'Yape' || pay === 'Plin') && (
                 <div className="pop mt-4 grid gap-4 sm:grid-cols-[120px_1fr]">
-                  <div className="grid aspect-square place-items-center rounded-xl border-2 border-dashed border-jar-300 bg-jar-50 text-center text-[10px] font-bold text-jar-400">QR {pay}<br />(espacio)</div>
+                  <div className="grid aspect-square place-items-center rounded-xl border-2 border-dashed border-jar-300 bg-jar-50 text-center text-[10px] font-bold text-jar-700">QR {pay}<br />(espacio)</div>
                   <div className="space-y-3">
                     <p className="text-[11px] text-neutral-600">Yapea o plinea <b>{money(totals.total)}</b> al <b>987 654 321</b> (Jarusa SAC) y escribe el código de aprobación.</p>
-                    <Field label="Tu celular"><input className="input" value={yape.phone} onChange={(e) => setYape({ ...yape, phone: e.target.value })} /></Field>
-                    <Field label="Código de aprobación"><input className="input" placeholder="Ej. 123456" value={yape.op} onChange={(e) => { setYape({ ...yape, op: e.target.value }); setErr('') }} /></Field>
+                    <Field label="Tu celular"><input className="input" type="tel" inputMode="tel" placeholder="987 654 321" value={yape.phone} onChange={(e) => { setYape({ ...yape, phone: e.target.value }); setErr('') }} /></Field>
+                    <Field label="Código de aprobación"><input className="input" inputMode="numeric" placeholder="Ej. 123456" value={yape.op} onChange={(e) => { setYape({ ...yape, op: e.target.value }); setErr('') }} /></Field>
                   </div>
                 </div>
               )}
@@ -209,12 +218,12 @@ export function Checkout() {
               <div className="flex justify-between"><dt>Subtotal</dt><dd>{money(totals.subtotal)}</dd></div>
               <div className="flex justify-between"><dt>Envío</dt><dd>{totals.shipping === 0 ? 'Gratis' : money(totals.shipping)}</dd></div>
               <div className="flex justify-between"><dt>Impuestos</dt><dd>{money(totals.tax)}</dd></div>
-              {totals.discount > 0 && <div className="flex justify-between text-emerald-600"><dt>Descuento</dt><dd>− {money(totals.discount)}</dd></div>}
+              {totals.discount > 0 && <div className="flex justify-between text-emerald-700"><dt>Descuento</dt><dd>− {money(totals.discount)}</dd></div>}
             </dl>
             <div className="mt-3 flex items-baseline justify-between border-t border-neutral-100 pt-3"><span className="text-xs font-bold">Total a pagar</span><b className="text-2xl font-extrabold">{money(totals.total)}</b></div>
             {err && <p role="alert" className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-[11px] font-medium text-rose-700">{err}</p>}
             <button onClick={submit} className="btn mt-4 w-full">PAGAR {money(totals.total)}</button>
-            <label className="mt-3 flex items-center gap-1.5 text-[11px] text-neutral-600"><input type="checkbox" checked={terms} onChange={(e) => { setTerms(e.target.checked); setErr('') }} className="accent-jar-600" />Acepto los Términos y Condiciones</label>
+            <div className="mt-3"><TermsCheck checked={terms} onChange={(e) => { setTerms(e.target.checked); setErr('') }} /></div>
             <p className="mt-2 flex items-center justify-center gap-1 text-[10px] text-neutral-400"><Lock size={10} />Pago 100% seguro y encriptado · {cartCount} {cartCount === 1 ? 'producto' : 'productos'}</p>
           </aside>
         </div>
@@ -223,7 +232,6 @@ export function Checkout() {
   )
 }
 
-/* ───────────────────────── COMPRA EXITOSA ───────────────────────── */
 export function Success() {
   const { state } = useLocation()
   const { orders, user } = useApp()
@@ -244,12 +252,12 @@ export function Success() {
         <div className={`w-full max-w-[400px] rounded-2xl bg-white p-6 text-center shadow-pop transition-all duration-500 ${on ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0'}`}>
           <span className="mx-auto mb-3 grid h-16 w-16 place-items-center rounded-full bg-jar-100"><span className="grid h-10 w-10 place-items-center rounded-full bg-brand text-white shadow-lg"><Check size={22} strokeWidth={3} /></span></span>
           <h1 className="text-lg font-extrabold text-neutral-800">¡COMPRA REALIZADA CON ÉXITO!</h1>
-          <p className="mx-auto mt-1 max-w-[290px] text-[11px] text-neutral-500">Gracias por tu compra, {user?.name?.split(' ')[0]}. Te enviamos el comprobante a {user?.email}</p>
+          <p className="mx-auto mt-1 max-w-[290px] text-[11px] text-neutral-500">Gracias por tu compra, {user?.name?.split(' ')[0]}. Puedes descargar el comprobante desde «Ver mi pedido».</p>
           <dl className="mt-4 space-y-1.5 rounded-xl bg-neutral-50 p-3 text-xs">
             {rows.map(([k, v]) => <div key={k} className="flex justify-between"><dt className="text-neutral-500">{k}</dt><dd className="font-semibold text-neutral-800">{v}</dd></div>)}
             <div className="flex items-baseline justify-between border-t border-neutral-200 pt-2"><dt className="font-bold">Total pagado</dt><dd className="text-lg font-extrabold">{money(o.total)}</dd></div>
           </dl>
-          <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-neutral-100 px-3 py-1.5 text-[10px] text-neutral-600"><ShieldCheck size={11} className="text-jar-600" />+{Math.round(o.total)} puntos Jarusa sumados a tu cuenta</p>
+          <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-neutral-100 px-3 py-1.5 text-[10px] text-neutral-600"><ShieldCheck size={11} className="text-jar-600" />+{orderPoints(o.total)} puntos Jarusa sumados a tu cuenta</p>
           <div className="mt-4 grid grid-cols-2 gap-2"><button onClick={() => nav(`/cuenta/pedidos/${o.id}`)} className="btn !px-2">VER MI PEDIDO</button><button onClick={() => nav('/tienda')} className="btn-outline !px-2">SEGUIR COMPRANDO</button></div>
         </div>
       </div>

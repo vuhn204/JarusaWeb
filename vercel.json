@@ -1,0 +1,10 @@
+{
+  "framework": "vite",
+  "functions": {
+    "api/index.js": { "includeFiles": "server/schema.sql" }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/index" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}

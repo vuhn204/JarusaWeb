@@ -3,13 +3,12 @@ import { useLocation } from 'react-router-dom'
 import { Download, Search } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { Avatar, Badge, Check16, Modal, Pagination, ProductImg, download, usePaged } from '../components/ui'
-import { AreaChart, Donut } from '../components/Shell'
+import { AreaChart, CAT_COLORS, Donut } from '../components/Shell'
 import { MONTHLY, MONTHS, PAYMENTS, STATUSES, fmtDate, money, orderCode } from '../data/mock'
 import { useAdminOrders } from './AdminPanel'
 
 const TABS = [['Todos', ''], ['Pendientes', 'Pendiente'], ['En camino', 'En camino'], ['Entregados', 'Entregado'], ['Cancelados', 'Cancelado']]
 
-/* ───────────── PEDIDOS ───────────── */
 export function AdminOrders() {
   const { products, setOrderStatus, notify } = useApp()
   const { state } = useLocation()
@@ -44,13 +43,13 @@ export function AdminOrders() {
       <div className="mb-4 flex items-center justify-between"><h1 className="text-lg font-extrabold text-neutral-800">GESTIÓN DE PEDIDOS</h1><button onClick={exportCsv} className="btn-outline"><Download size={13} />EXPORTAR</button></div>
       <div className="mb-3 flex flex-wrap gap-2" role="tablist">
         {TABS.map(([label, s]) => (
-          <button key={label} role="tab" aria-selected={tab === s} onClick={() => { setTab(s); pg.setPage(1) }} className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11px] font-bold transition ${tab === s ? 'bg-brand text-white shadow' : 'bg-white text-neutral-600 hover:bg-jar-50'}`}>{label}<span className={`rounded-full px-1.5 text-[9px] ${tab === s ? 'bg-white/25' : 'bg-neutral-100'}`}>{count(s)}</span></button>
+          <button key={label} role="tab" aria-selected={tab === s} onClick={() => { setTab(s); pg.setPage(1) }} className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11px] font-bold transition ${tab === s ? 'bg-brand text-white shadow' : 'bg-white text-neutral-600 hover:bg-jar-50'}`}>{label}<span className={`rounded-full px-1.5 text-[9px] ${tab === s ? 'bg-black/25' : 'bg-neutral-100'}`}>{count(s)}</span></button>
         ))}
       </div>
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <div className="relative w-full max-w-xs"><Search size={12} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" /><input value={q} onChange={reset(setQ)} placeholder="Buscar por cliente o Nº de pedido…" className="w-full rounded-full border border-neutral-200 bg-white py-2 pl-8 pr-3 text-[11px] focus:outline-none focus:ring-2 focus:ring-jar-200" /></div>
-        <select value={days} onChange={reset(setDays)} className="rounded-full border border-neutral-200 bg-white px-4 py-2 text-[11px] font-medium"><option value="30">Últimos 30 días</option><option value="90">Últimos 90 días</option><option value="all">Todo</option></select>
-        <select value={pay} onChange={reset(setPay)} className="rounded-full border border-neutral-200 bg-white px-4 py-2 text-[11px] font-medium"><option value="">Método de pago</option>{PAYMENTS.map((p) => <option key={p}>{p}</option>)}</select>
+        <select aria-label="Periodo" value={days} onChange={reset(setDays)} className="rounded-full border border-neutral-200 bg-white px-4 py-2 text-[11px] font-medium"><option value="30">Últimos 30 días</option><option value="90">Últimos 90 días</option><option value="all">Todo</option></select>
+        <select aria-label="Método de pago" value={pay} onChange={reset(setPay)} className="rounded-full border border-neutral-200 bg-white px-4 py-2 text-[11px] font-medium"><option value="">Método de pago</option>{PAYMENTS.map((p) => <option key={p}>{p}</option>)}</select>
       </div>
       <div className="card overflow-hidden">
         <div className="overflow-x-auto">
@@ -79,7 +78,7 @@ export function AdminOrders() {
           <div className="space-y-4 text-xs">
             <div className="flex items-center justify-between"><div><b>{open.customer}</b><p className="text-[11px] text-neutral-500">{open.email} · {fmtDate(open.date)}</p></div><Badge>{open.status}</Badge></div>
             <ul className="space-y-2">{open.items.map((l) => { const p = products.find((x) => x.id === l.id); return p && <li key={l.id} className="flex items-center gap-3 rounded-xl bg-neutral-50 p-2"><ProductImg src={p.img} className="h-10 w-10 rounded-lg" /><span className="flex-1"><b className="block">{p.name}</b><span className="text-neutral-500">Cant. {l.qty}</span></span><b>{money(p.price * l.qty)}</b></li> })}</ul>
-            <dl className="space-y-1 text-neutral-600"><div className="flex justify-between"><dt>Dirección</dt><dd className="text-right font-semibold">{open.address}</dd></div><div className="flex justify-between"><dt>Pago</dt><dd className="font-semibold">{open.pay}</dd></div><div className="flex justify-between"><dt>Subtotal / Envío / Imp.</dt><dd>{money(open.subtotal)} / {money(open.shipping)} / {money(open.tax)}</dd></div><div className="flex justify-between border-t border-neutral-100 pt-2 text-sm"><dt className="font-bold">Total</dt><dd className="font-extrabold">{money(open.total)}</dd></div></dl>
+            <dl className="space-y-1 text-neutral-600">{open.recipient && <><div className="flex justify-between gap-3"><dt>Recibe</dt><dd className="text-right font-semibold">{open.recipient.name}</dd></div><div className="flex justify-between gap-3"><dt>Teléfono</dt><dd className="font-semibold">{open.recipient.phone}</dd></div></>}<div className="flex justify-between gap-3"><dt>Dirección</dt><dd className="text-right font-semibold">{open.address}</dd></div><div className="flex justify-between"><dt>Pago</dt><dd className="font-semibold">{open.pay}</dd></div><div className="flex justify-between"><dt>Subtotal / Envío / Imp.</dt><dd>{money(open.subtotal)} / {money(open.shipping)} / {money(open.tax)}</dd></div><div className="flex justify-between border-t border-neutral-100 pt-2 text-sm"><dt className="font-bold">Total</dt><dd className="font-extrabold">{money(open.total)}</dd></div></dl>
             <div><span className="label">Cambiar estado</span><div className="flex flex-wrap gap-2">{STATUSES.map((s) => <button key={s} onClick={() => setOrderStatus(open.id, s)} className={`rounded-full px-3 py-1.5 text-[11px] font-bold ${open.status === s ? 'bg-brand text-white' : 'bg-neutral-100 text-neutral-600 hover:bg-jar-50'}`}>{s}</button>)}</div></div>
           </div>
         )}
@@ -88,7 +87,6 @@ export function AdminOrders() {
   )
 }
 
-/* ───────────── CLIENTES ───────────── */
 export function AdminCustomers() {
   const { users } = useApp()
   const orders = useAdminOrders()
@@ -113,15 +111,13 @@ export function AdminCustomers() {
   )
 }
 
-/* ───────────── REPORTES ───────────── */
 export function AdminReports() {
   const { products } = useApp()
   const orders = useAdminOrders().filter((o) => o.status !== 'Cancelado')
-  const colors = { Labiales: 'rgb(var(--b1))', Ojos: 'rgb(var(--b2))', Rostro: 'rgb(var(--jar-300))', Uñas: 'rgb(var(--jar-800))', Otros: 'rgb(var(--jar-200))' }
   const { cats, top } = useMemo(() => {
     const c = {}, t = {}
     orders.forEach((o) => o.items.forEach((l) => { const p = products.find((x) => x.id === l.id); if (!p) return; c[p.cat] = (c[p.cat] || 0) + p.price * l.qty; t[p.id] = (t[p.id] || 0) + l.qty }))
-    return { cats: Object.entries(c).map(([label, v]) => ({ label, v, color: colors[label] || '#ccc' })), top: Object.entries(t).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id, n]) => ({ p: products.find((x) => x.id === id), n })) }
+    return { cats: Object.entries(c).map(([label, v]) => ({ label, v, color: CAT_COLORS[label] || '#ccc' })), top: Object.entries(t).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id, n]) => ({ p: products.find((x) => x.id === id), n })) }
   }, [orders, products])
   return (
     <div>

@@ -2,8 +2,9 @@ import { useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { UserRound } from 'lucide-react'
 import { useApp } from '../context/AppContext'
-import { Field, Logo, PasswordInput, readImage } from '../components/ui'
-import { SoloShell, SplitShell, Social, Title } from './AuthShell'
+import { Field, Logo, PasswordInput, TermsCheck, readImage } from '../components/ui'
+import { SoloShell, SplitShell, Title } from './AuthShell'
+import { PW_HINT, PHONE_HINT, isEmail, isPhone, isStrongPw } from '../utils/validate'
 
 export function Login() {
   const { login, notify, resetDemo } = useApp()
@@ -17,7 +18,7 @@ export function Login() {
   const submit = (e) => {
     e.preventDefault()
     if (!email || !pw) return setErr('Ingresa tu correo y contraseña.')
-    const u = login(email, pw)
+    const u = login(email, pw, remember)
     if (!u) return setErr('Correo o contraseña incorrectos.')
     notify(`Bienvenida de vuelta, ${u.name.split(' ')[0]}`)
     nav(u.role === 'admin' ? '/admin' : from && from !== '/login' ? from : '/tienda')
@@ -37,8 +38,6 @@ export function Login() {
         {err && <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-[11px] font-medium text-rose-700">{err}</p>}
         <button className="btn w-full">INICIAR SESIÓN</button>
       </form>
-      <div className="my-3 flex items-center gap-2 text-[10px] text-neutral-400"><i className="h-px flex-1 bg-neutral-200" />O inicia sesión con<i className="h-px flex-1 bg-neutral-200" /></div>
-      <Social onClick={(n) => notify(`El acceso con ${n} todavía no está disponible. Usa tu correo y contraseña.`, 'info')} />
       <p className="mt-3 text-center text-[11px] text-neutral-500">¿No tienes cuenta? <Link to="/registro" className="font-bold text-neutral-800 hover:text-jar-600">Regístrate aquí</Link></p>
 
       <div className="mt-4 rounded-xl bg-neutral-100 p-3 text-[10px] leading-relaxed text-neutral-600">
@@ -66,9 +65,10 @@ export function Register() {
   const submit = (e) => {
     e.preventDefault()
     if (!f.name.trim() || !f.email.trim() || !f.pw) return setErr('Completa nombre, correo y contraseña.')
-    if (!/^\S+@\S+\.\S+$/.test(f.email)) return setErr('Escribe un correo válido.')
-    if (f.pw.length < 8) return setErr('La contraseña debe tener al menos 8 caracteres.')
+    if (!isEmail(f.email)) return setErr('Escribe un correo válido, por ejemplo nombre@correo.com.')
+    if (!isStrongPw(f.pw)) return setErr(`La contraseña no es segura: ${PW_HINT.toLowerCase()}`)
     if (f.pw !== f.pw2) return setErr('Las contraseñas no coinciden.')
+    if (f.phone.trim() && !isPhone(f.phone)) return setErr(PHONE_HINT)
     if (!f.terms) return setErr('Debes aceptar los Términos y Condiciones.')
     const r = register({ name: f.name, email: f.email, password: f.pw, phone: f.phone, photo })
     if (r.error) return setErr(r.error)
@@ -96,13 +96,12 @@ export function Register() {
           <Field label="Contraseña"><PasswordInput value={f.pw} onChange={set('pw')} autoComplete="new-password" /></Field>
           <Field label="Confirmar Contraseña"><PasswordInput value={f.pw2} onChange={set('pw2')} autoComplete="new-password" /></Field>
         </div>
-        <Field label="Número de Teléfono (opcional)"><input className="input" placeholder="+51 999 999 999" value={f.phone} onChange={set('phone')} autoComplete="tel" /></Field>
-        <label className="flex items-center gap-1.5 text-[11px] text-neutral-600"><input type="checkbox" checked={f.terms} onChange={set('terms')} className="accent-jar-600" />Acepto los Términos y Condiciones</label>
+        <p className="-mt-1 text-[10px] text-neutral-500">{PW_HINT}</p>
+        <Field label="Número de Teléfono (opcional)"><input className="input" type="tel" inputMode="tel" placeholder="+51 999 999 999" value={f.phone} onChange={set('phone')} autoComplete="tel" /></Field>
+        <TermsCheck checked={f.terms} onChange={set('terms')} />
         {err && <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-[11px] font-medium text-rose-700">{err}</p>}
         <button className="btn w-full">CREAR CUENTA</button>
       </form>
-      <p className="mb-2 mt-3 text-center text-[10px] text-neutral-400">O regístrate con</p>
-      <Social onClick={(n) => notify(`El registro con ${n} todavía no está disponible. Usa el formulario.`, 'info')} />
       <p className="mt-3 text-center text-[11px] text-neutral-500">¿Ya tienes cuenta? <Link to="/login" className="font-bold text-neutral-800 hover:text-jar-600">Inicia sesión aquí</Link></p>
     </SoloShell>
   )

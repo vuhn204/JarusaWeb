@@ -2,7 +2,6 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ── Temas: paleta de marca y colores de estado por variable ─────────── */
 :root {
   --jar-50: 255 241 247;
   --jar-100: 253 228 239;
@@ -14,7 +13,7 @@
   --jar-700: 184 15 104;
   --jar-800: 143 12 82;
   --jar-900: 94 8 53;
-  --b1: 200 16 108; --b2: 216 34 128; /* extremo del degradado: blanco ≥ 4.5:1 */
+  --b1: 200 16 108; --b2: 216 34 128;
   --ok: 5 150 105; --ok-bg: 236 253 245; --err: 190 18 60; --err-bg: 255 241 242; --warn: 180 83 9; --warn-bg: 255 251 235;
 }
 :root[data-cb="protan"] {
@@ -60,7 +59,6 @@
   --ok: 14 116 144; --ok-bg: 207 250 254; --err: 153 27 27; --err-bg: 254 226 226; --warn: 82 82 91; --warn-bg: 244 244 245;
 }
 
-/* En modos para daltonismo los estados (éxito / error / aviso) dejan de usar verde y rojo */
 [data-cb]:not([data-cb="none"]) .text-emerald-600, [data-cb]:not([data-cb="none"]) .text-emerald-700 { color: rgb(var(--ok)); }
 [data-cb]:not([data-cb="none"]) .bg-emerald-50 { background-color: rgb(var(--ok-bg)); }
 [data-cb]:not([data-cb="none"]) .bg-emerald-500 { background-color: rgb(var(--ok)); }
@@ -76,7 +74,6 @@
   button { @apply cursor-pointer; }
   :focus-visible { outline: 2px solid rgb(var(--jar-600)); outline-offset: 2px; }
   html.big { font-size: 118%; }
-  /* Modo lector de pantalla / baja visión: foco muy visible y sin animaciones */
   html.sr :focus-visible { outline: 4px solid rgb(var(--jar-700)); outline-offset: 3px; box-shadow: 0 0 0 7px #fff; }
   html.sr *, html.deaf-calm * { animation: none !important; transition: none !important; }
 }
@@ -91,25 +88,42 @@
 }
 @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
 .pop { animation: pop .18s ease-out; }
-/* Destello de borde para alertas visuales (modo sordos) */
 @keyframes flash { 0%, 100% { opacity: 0; } 15%, 55% { opacity: 1; } }
-.flash { opacity: 0; animation: flash 1.4s ease-out 1; } /* solo destella; luego queda oculto */
+.flash { opacity: 0; animation: flash 1.4s ease-out 1; }
 @keyframes ring { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(14deg); } 40% { transform: rotate(-12deg); } 60% { transform: rotate(8deg); } 80% { transform: rotate(-5deg); } }
 .ring-bell { animation: ring 1s ease-in-out 2; transform-origin: top center; }
 @media (prefers-reduced-motion: reduce) { .pop, .ring-bell { animation: none; } }
 
-/* ── Modo oscuro (se compone con cualquier paleta de daltonismo) ─────── */
 html.dark { color-scheme: dark; }
 .dark body { background: #120e10; color: #ece4e8; }
 .dark .bg-white, .dark .card, .dark .input, .dark .btn-outline { background-color: #1d1719; }
 .dark .bg-paper, .dark .bg-side, .dark .bg-neutral-50 { background-color: #171214; }
 .dark .bg-neutral-100, .dark .bg-neutral-200 { background-color: #2a2226; }
+.dark .bg-white\/90, .dark .bg-white\/60 { background-color: rgb(29 23 25 / .92); }
+.dark .bg-white\/70 { background-color: rgb(29 23 25 / .78); }
+.dark .bg-white\/50 { background-color: rgb(255 255 255 / .05); }
+.dark .from-neutral-100 { --tw-gradient-from: #2a2226; }
 .dark .bg-jar-50, .dark .bg-jar-50\/60, .dark .bg-jar-50\/70, .dark .bg-jar-100 { background-color: rgb(var(--jar-900) / .45); }
-.dark .hover\:bg-jar-50:hover, .dark .hover\:bg-neutral-50:hover, .dark .hover\:bg-neutral-100:hover { background-color: #2a2226; }
+.dark .hover\:bg-jar-50:hover, .dark .hover\:bg-jar-50\/40:hover, .dark .hover\:bg-jar-50\/50:hover, .dark .hover\:bg-jar-100:hover, .dark .hover\:bg-neutral-50:hover,
+.dark .hover\:bg-neutral-100:hover, .dark .hover\:bg-white:hover, .dark .hover\:bg-rose-50:hover { background-color: #2a2226; }
 .dark .text-neutral-900, .dark .text-neutral-800 { color: #f4eef1; }
 .dark .text-neutral-700, .dark .text-neutral-600 { color: #d9cfd4; }
 .dark .text-neutral-500, .dark .text-neutral-400 { color: #a99ea4; }
 .dark .text-jar-600, .dark .text-jar-700, .dark .text-jar-800, .dark .text-jar-900 { color: rgb(var(--jar-300)); }
+.dark .hover\:text-jar-600:hover { color: rgb(var(--jar-300)); }
+.dark .hover\:text-neutral-700:hover { color: #f4eef1; }
+.dark .text-jar-300, .dark .text-jar-400, .dark .text-jar-500 { color: rgb(var(--jar-300)); }
+.dark .text-emerald-700, .dark .text-emerald-800 { color: #6ee7b7; }
+.dark .text-rose-600, .dark .text-rose-700, .dark .text-rose-800, .dark .hover\:text-rose-600:hover, .dark .hover\:text-rose-700:hover { color: #fda4af; }
+.dark .text-amber-700, .dark .text-amber-800 { color: #fcd34d; }
+.dark .text-sky-700 { color: #7dd3fc; }
+.dark .bg-emerald-50 { background-color: #0b2b21; }
+.dark .bg-rose-50 { background-color: #3a1219; }
+.dark .bg-amber-50 { background-color: #33240a; }
+.dark .bg-sky-50 { background-color: #0c2a3b; }
+html.dark[data-cb="protan"] { --ok: 147 197 253; --ok-bg: 20 38 74; --err: 253 186 116; --err-bg: 60 30 10; --warn: 228 228 231; --warn-bg: 52 52 58; }
+html.dark[data-cb="deutan"] { --ok: 103 232 249; --ok-bg: 10 46 56; --err: 253 186 116; --err-bg: 60 30 10; --warn: 228 228 231; --warn-bg: 52 52 58; }
+html.dark[data-cb="tritan"] { --ok: 103 232 249; --ok-bg: 10 46 56; --err: 252 165 165; --err-bg: 62 20 20; --warn: 228 228 231; --warn-bg: 52 52 58; }
 .dark .border-neutral-100, .dark .border-neutral-200, .dark .border-neutral-300 { border-color: #3b3036; }
 .dark .divide-neutral-100 > :not([hidden]) ~ :not([hidden]) { border-color: #3b3036; }
 .dark .input, .dark .btn-outline { border-color: #3b3036; color: #f4eef1; }
@@ -117,25 +131,63 @@ html.dark { color-scheme: dark; }
 .dark .keep-white { background-color: #fff !important; color: rgb(var(--jar-700)) !important; }
 .dark img:not([src$=".svg"]) { filter: brightness(.9); }
 
-/* ── Contraste: textos secundarios legibles (≥ 4.5:1 sobre blanco) ─────── */
 html:not(.dark) .text-neutral-400 { color: #6b6b6b; }
 html:not(.dark) .text-neutral-500 { color: #636363; }
+::placeholder { color: #6b6b6b !important; opacity: 1; }
+.dark ::placeholder { color: #a99ea4 !important; }
 
-/* ── Foco visible también sobre la cabecera y el pie de color de marca ─── */
+html.hc[data-cb] {
+  --jar-50: 0 0 0; --jar-100: 0 0 0; --jar-200: 190 190 190; --jar-300: 255 225 0; --jar-400: 255 225 0; --jar-500: 255 225 0;
+  --jar-600: 255 225 0; --jar-700: 255 225 0; --jar-800: 255 150 60; --jar-900: 0 0 0;
+  --b1: 255 255 255; --b2: 0 229 255;
+  --ok: 125 255 170; --ok-bg: 0 0 0; --err: 255 170 170; --err-bg: 0 0 0; --warn: 255 225 0; --warn-bg: 0 0 0;
+}
+html.hc[data-cb="protan"], html.hc[data-cb="deutan"] { --ok: 0 229 255; --err: 255 190 110; --warn: 255 255 255; }
+html.hc[data-cb="tritan"] { --ok: 0 229 255; --warn: 255 255 255; }
+html.hc body, html.hc .bg-white, html.hc .card, html.hc .input, html.hc .btn-outline, html.hc .bg-paper, html.hc .bg-side,
+html.hc .bg-neutral-50, html.hc .bg-neutral-100, html.hc .bg-neutral-700, html.hc .bg-neutral-800,
+html.hc .bg-white\/90, html.hc .bg-white\/60, html.hc .bg-jar-50, html.hc .bg-jar-50\/60, html.hc .bg-jar-50\/70, html.hc .bg-jar-100 { background-color: #000; }
+html.hc .bg-neutral-200, html.hc .bg-neutral-300 { background-color: #595959; }
+html.hc .bg-white\/70 { background-color: rgb(0 0 0 / .72); }
+html.hc .hero { background-color: #000; }
+html.hc .hero-veil { --tw-gradient-from: #000 50%; --tw-gradient-stops: #000 50%, rgb(0 0 0 / .75), transparent; }
+html.hc .from-neutral-100 { --tw-gradient-from: #000; }
+html.hc body, html.hc [class*="text-neutral-"], html.hc .label, html.hc .th, html.hc .td, html.hc .input, html.hc .btn-outline { color: #fff; }
+html.hc .text-emerald-700, html.hc .text-emerald-800 { color: rgb(var(--ok)); }
+html.hc .text-rose-600, html.hc .text-rose-700, html.hc .text-rose-800, html.hc .hover\:text-rose-600:hover, html.hc .hover\:text-rose-700:hover { color: rgb(var(--err)); }
+html.hc .text-amber-700, html.hc .text-amber-800, html.hc .text-sky-700 { color: rgb(var(--warn)); }
+html.hc .bg-emerald-50, html.hc .bg-rose-50, html.hc .bg-amber-50, html.hc .bg-sky-50 { background-color: #000; box-shadow: inset 0 0 0 1px currentColor; }
+html.hc ::placeholder { color: #d0d0d0 !important; }
+html.hc .card, html.hc .shadow-pop, html.hc .shadow-card, html.hc aside, html.hc .bg-neutral-50, html.hc .bg-neutral-100:not(thead), html.hc .bg-neutral-700, html.hc .bg-neutral-800 { box-shadow: 0 0 0 1px #fff; }
+html.hc [class*="border-neutral-"], html.hc [class*="border-jar-"], html.hc .input, html.hc .btn-outline, html.hc [class*="border-white"] { border-color: #fff; }
+html.hc [class*="divide-neutral-"] > :not([hidden]) ~ :not([hidden]) { border-color: #fff; }
+html.hc .bg-brand, html.hc .btn, html.hc .bg-jar-500, html.hc .bg-jar-600, html.hc .bg-jar-700, html.hc .seg-on { background: #ffe100; color: #000; }
+html.hc .site-header, html.hc .site-footer, html.hc div.bg-brand { background: #000; color: #fff; box-shadow: 0 0 0 1px #fff; }
+html.hc .keep-white { background-color: #ffe100 !important; color: #000 !important; }
+html.hc .hover\:bg-jar-600:hover:enabled { background-color: #ffe100; color: #000; }
+html.hc .hover\:bg-jar-50:hover, html.hc .hover\:bg-jar-50\/40:hover, html.hc .hover\:bg-jar-50\/50:hover, html.hc .hover\:bg-jar-100:hover, html.hc .hover\:bg-neutral-50:hover,
+html.hc .hover\:bg-neutral-100:hover, html.hc .hover\:bg-white:hover, html.hc .hover\:bg-rose-50:hover { background-color: #333; }
+html.hc [role="switch"] > span:last-child { border: 1px solid #fff; }
+html.hc img:not([src$=".svg"]) { filter: none; }
+html.hc p a, html.hc a.text-jar-600, html.hc a.text-jar-700, html.hc button.text-jar-600, html.hc button.text-jar-700:not(.seg-on) { text-decoration: underline; }
+html.hc :focus-visible:not([tabindex="-1"]) { outline: 3px solid #00e5ff !important; outline-offset: 3px; box-shadow: 0 0 0 3px #000; }
+html.hc[data-temp] body::after { display: none; }
+
+@media (max-width: 767px) {
+  .hero-veil { background-color: rgb(123 85 71 / .9); }
+  html.hc .hero-veil { background-color: rgb(0 0 0 / .8); }
+}
+
 .site-header :focus-visible, .site-footer :focus-visible, .bg-brand :focus-visible, .toast-x:focus-visible {
   outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 5px #111;
 }
 
-/* ── Indicador de alertas: color universal, independiente de la paleta ── */
 .alert-badge { background: #ffd400; color: #111; box-shadow: 0 0 0 1.5px #111; }
 .alert-beacon { background: #ffd400; color: #111; border: 2px solid #111; }
 .alert-beacon:hover { background: #ffe14d; }
 .alert-beacon:focus-visible { outline: 3px solid #111; outline-offset: 3px; box-shadow: 0 0 0 6px #ffd400; }
-/* reserva espacio para que el indicador no tape el final del contenido del panel */
 html.beacon .panel-main { padding-bottom: 5rem; }
 
-/* ── Temperatura visual (comodidad): velo muy suave en modo multiplicar ──
-   No cambia las paletas de daltonismo: tiñe todo por igual y conserva el contraste. */
 html[data-temp="warm"] body::after, html[data-temp="cool"] body::after {
   content: ''; position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; mix-blend-mode: multiply;
 }

@@ -2,13 +2,9 @@ import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 import { CATEGORIES, CITIES, DISTRICTS, money } from '../data/mock'
+import { PHONE_HINT, isPhone } from '../utils/validate'
+import { formatAddress } from '../services/orders'
 
-/**
- * COMPRA FÁCIL · módulo pensado para lector de pantalla (NVDA, JAWS, VoiceOver, TalkBack).
- * Una sola columna, encabezados jerárquicos (H1 > H2 > H3), sin imágenes ni carruseles,
- * botones con nombres completos y un anunciador aria-live que confirma cada acción.
- * Todo el proceso (elegir → revisar → pagar) ocurre en esta misma página.
- */
 const bigBtn = 'rounded-xl bg-jar-700 px-5 py-3 text-sm font-bold text-white hover:brightness-110 disabled:opacity-50'
 const ghost = 'rounded-xl border-2 border-neutral-400 bg-white px-4 py-2.5 text-sm font-bold text-neutral-800 hover:bg-neutral-100'
 const field = 'w-full rounded-xl border-2 border-neutral-400 bg-white px-3 py-3 text-sm text-neutral-800 aria-[invalid=true]:border-rose-700'
@@ -25,7 +21,6 @@ export default function EasyShop() {
   const [phone, setPhone] = useState(user?.phone || '')
   const [say, setSay] = useState('')
   const addr = addresses.find((a) => a.main) || addresses[0]
-  // Dirección de envío editable: parte de la predeterminada y se conserva durante la compra
   const [ship, setShipState] = useState(() => shipDraft || fromAddr(addr))
   const [saveMain, setSaveMain] = useState(false)
   const [errs, setErrs] = useState({})
@@ -39,12 +34,12 @@ export default function EasyShop() {
   const edited = !!addr && (ship.line !== addr.line || ship.district !== addr.district || ship.city !== addr.city || (ship.ref || '') !== (addr.ref || ''))
 
   const list = products.filter((p) => (cat === 'Todas' || p.cat === cat) && (p.name + ' ' + p.desc).toLowerCase().includes(q.trim().toLowerCase()))
-  const announce = (t) => setSay(t + ' ') // el espacio final fuerza la relectura
+  const announce = (t) => setSay(t + ' ')
 
   const add = (p) => {
     if (p.stock <= 0) return announce(`${p.name} está agotado.`)
     addToCart(p.id)
-    announce(`${p.name} añadido. Tu carrito tiene ${cartCount + 1} productos.`)
+    announce(`${p.name} añadido. Tu carrito tiene ${cartCount + 1} ${cartCount === 0 ? 'producto' : 'productos'}.`)
   }
   const change = (l, d) => {
     const n = l.qty + d
@@ -62,7 +57,7 @@ export default function EasyShop() {
     if (ship.line.trim().length < 5) e2.line = 'Escribe tu dirección de envío: calle, número y, si aplica, departamento.'
     if (!ship.district.trim()) e2.district = 'Elige el distrito.'
     if (!ship.city.trim()) e2.city = 'Elige la ciudad.'
-    if (phone.replace(/\D/g, '').length < 6) e2.tel = 'Escribe un teléfono de contacto válido.'
+    if (!isPhone(phone)) e2.tel = PHONE_HINT
     setErrs(e2)
     const bad = Object.keys(e2)[0]
     if (bad) {
@@ -77,7 +72,7 @@ export default function EasyShop() {
         ? addresses.map((a) => (a.id === addr.id ? { ...a, line, district: ship.district, city: ship.city, ref: ship.ref.trim() } : a))
         : [{ id: 'a' + Date.now(), label: 'Casa', line, district: ship.district, city: ship.city, zip: '', ref: ship.ref.trim(), main: true }])
     }
-    const order = placeOrder({ pay, address: `${line}, ${ship.district}, ${ship.city}${ship.ref.trim() ? ` (Ref.: ${ship.ref.trim()})` : ''}` })
+    const order = placeOrder({ pay, address: formatAddress(ship), recipient: { name: user.name, phone: phone.trim() } })
     nav('/exito', { state: { id: order.id, card: null } })
     notify('¡Compra realizada!')
   }
@@ -110,7 +105,7 @@ export default function EasyShop() {
               <h3 className="text-base font-extrabold">{p.name}</h3>
               <p className="mt-1 text-sm">{p.cat} · {money(p.price)}{p.oldPrice ? ` (antes ${money(p.oldPrice)})` : ''} · {p.stock > 0 ? `${p.stock} disponibles` : 'Agotado'}</p>
               <p className="mt-1 text-sm text-neutral-600">{p.desc}</p>
-              <button onClick={() => add(p)} disabled={p.stock <= 0} aria-label={`Añadir ${p.name} al carrito, ${money(p.price)}`} className={`mt-3 ${bigBtn}`}>Añadir al carrito</button>
+              <button onClick={() => add(p)} disabled={p.stock <= 0} aria-label={`Añadir al carrito: ${p.name}, ${money(p.price)}`} className={`mt-3 ${bigBtn}`}>Añadir al carrito</button>
             </li>
           ))}
         </ul>

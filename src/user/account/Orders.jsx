@@ -11,11 +11,12 @@ export const useMyOrders = () => {
   return useMemo(() => orders.filter((o) => o.email === user?.email).sort((a, b) => new Date(b.date) - new Date(a.date)), [orders, user])
 }
 
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
+
 const Check = ({ ok }) => (
   <span className={`grid h-4 w-4 place-items-center rounded-full ${ok ? 'bg-brand text-white' : 'bg-neutral-200'}`}>{ok && <svg width="9" height="9" viewBox="0 0 12 12"><path d="M2 6.5l3 3 5-6" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>}</span>
 )
 
-/* ───────────── RESUMEN (Dashboard) ───────────── */
 export function Dashboard() {
   const { user, wishlist, products } = useApp()
   const nav = useNavigate()
@@ -28,6 +29,7 @@ export function Dashboard() {
 
   return (
     <div className="grid gap-4 xl:grid-cols-[1fr_1fr_340px]">
+      <h1 className="sr-only">Mi cuenta</h1>
       <section className="card p-5 xl:col-span-1">
         <h2 className="mb-3 text-xs font-extrabold text-neutral-800">Resumen de Puntos</h2>
         <div className="grid grid-cols-2 gap-3">
@@ -40,7 +42,7 @@ export function Dashboard() {
       <section className="card flex items-center justify-between gap-4 p-5">
         <div className="flex-1">
           <h2 className="text-xs font-extrabold text-neutral-800">Tus Puntos de Fidelidad</h2>
-          <b className="text-6xl font-extrabold leading-none text-neutral-300">{pts}</b>
+          <b className="text-6xl font-extrabold leading-none text-jar-700">{pts}</b>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-neutral-100"><i className="block h-full rounded-full bg-brand transition-all" style={{ width: `${Math.min(100, (pts / next) * 100)}%` }} /></div>
           <p className="mt-1.5 text-[10px] text-neutral-500">{Math.max(0, next - pts)} pts para tu próximo nivel · {tier}</p>
         </div>
@@ -79,8 +81,7 @@ export function Dashboard() {
   )
 }
 
-/* ───────────── MIS PEDIDOS (Listado) ───────────── */
-const Sel = ({ value, onChange, children }) => <select value={value} onChange={(e) => onChange(e.target.value)} className="rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-[11px] font-medium text-neutral-700 focus:outline-none focus:ring-2 focus:ring-jar-200">{children}</select>
+const Sel = ({ label, value, onChange, children }) => <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} className="rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-[11px] font-medium text-neutral-700 focus:outline-none focus:ring-2 focus:ring-jar-200">{children}</select>
 
 export function Orders() {
   const nav = useNavigate()
@@ -101,16 +102,15 @@ export function Orders() {
   const pg = usePaged(list, 10)
   const allOn = pg.slice.length > 0 && pg.slice.every((o) => sel.includes(o.id))
 
-
   return (
     <div>
       <h1 className="mb-4 text-lg font-extrabold text-neutral-800">MIS PEDIDOS</h1>
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <span className="text-[11px] text-neutral-500">Filtrar:</span>
-        <Sel value={pay} onChange={(v) => { setPay(v); pg.setPage(1) }}><option value="">Todos los pedidos</option><option>Visa</option><option>Yape</option><option>Plin</option><option>Contra entrega</option></Sel>
-        <Sel value={st} onChange={(v) => { setSt(v); pg.setPage(1) }}><option value="">Estado</option><option>Entregado</option><option>En camino</option><option>Pendiente</option><option>Cancelado</option></Sel>
-        <Sel value={days} onChange={(v) => { setDays(v); pg.setPage(1) }}><option value="30">Últimos 30 días</option><option value="90">Últimos 90 días</option><option value="all">Todo el historial</option></Sel>
-        <div className="relative ml-auto w-full max-w-[200px]"><Search size={12} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" /><input value={q} onChange={(e) => { setQ(e.target.value); pg.setPage(1) }} placeholder="Buscar" className="w-full rounded-lg border border-neutral-200 bg-white py-1.5 pl-8 pr-3 text-[11px] focus:outline-none focus:ring-2 focus:ring-jar-200" /></div>
+        <Sel label="Filtrar por método de pago" value={pay} onChange={(v) => { setPay(v); pg.setPage(1) }}><option value="">Todos los pedidos</option><option>Visa</option><option>Yape</option><option>Plin</option><option>Contra entrega</option></Sel>
+        <Sel label="Filtrar por estado" value={st} onChange={(v) => { setSt(v); pg.setPage(1) }}><option value="">Estado</option><option>Entregado</option><option>En camino</option><option>Pendiente</option><option>Cancelado</option></Sel>
+        <Sel label="Filtrar por periodo" value={days} onChange={(v) => { setDays(v); pg.setPage(1) }}><option value="30">Últimos 30 días</option><option value="90">Últimos 90 días</option><option value="all">Todo el historial</option></Sel>
+        <div className="relative ml-auto w-full max-w-[200px]"><Search size={12} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" /><input value={q} onChange={(e) => { setQ(e.target.value); pg.setPage(1) }} placeholder="Buscar" aria-label="Buscar pedido" className="w-full rounded-lg border border-neutral-200 bg-white py-1.5 pl-8 pr-3 text-[11px] focus:outline-none focus:ring-2 focus:ring-jar-200" /></div>
       </div>
       <div className="card overflow-hidden">
         <div className="overflow-x-auto">
@@ -134,7 +134,6 @@ export function Orders() {
   )
 }
 
-/* ───────────── DETALLE DEL PEDIDO (Consulta) ───────────── */
 export function OrderDetail() {
   const { id } = useParams()
   const { orders, products, user, notify } = useApp()
@@ -149,14 +148,14 @@ export function OrderDetail() {
   const lines = o.items.map((l) => ({ ...l, p: products.find((p) => p.id === l.id) })).filter((l) => l.p)
 
   const receipt = () => {
-    const rows = lines.map((l) => `<tr><td>${l.p.name}</td><td>${l.qty}</td><td>${money(l.p.price * l.qty)}</td></tr>`).join('')
-    download(`comprobante-${orderCode(o.id).replace('#', '')}.html`, `<!doctype html><meta charset="utf-8"><title>Comprobante ${orderCode(o.id)}</title><body style="font-family:sans-serif;max-width:480px;margin:30px auto"><h1 style="font-weight:400;color:#C8106C">Jarusa</h1><h3>Comprobante de pedido ${orderCode(o.id)}</h3><p>${o.customer} · ${fmtDate(o.date)}<br>${o.address} · ${o.pay}</p><table width="100%" cellpadding="6" border="1" style="border-collapse:collapse"><tr><th>Producto</th><th>Cant.</th><th>Total</th></tr>${rows}</table><p>Subtotal ${money(o.subtotal)}<br>Envío ${money(o.shipping)}<br>Impuestos ${money(o.tax)}<br><b>Total ${money(o.total)}</b></p></body>`, 'text/html')
+    const rows = lines.map((l) => `<tr><td>${esc(l.p.name)}</td><td>${l.qty}</td><td>${money(l.p.price * l.qty)}</td></tr>`).join('')
+    download(`comprobante-${orderCode(o.id).replace('#', '')}.html`, `<!doctype html><meta charset="utf-8"><title>Comprobante ${orderCode(o.id)}</title><body style="font-family:sans-serif;max-width:480px;margin:30px auto"><h1 style="font-weight:400;color:#C8106C">Jarusa</h1><h3>Comprobante de pedido ${orderCode(o.id)}</h3><p>${esc(o.customer)} · ${fmtDate(o.date)}<br>${o.recipient ? `Recibe: ${esc(o.recipient.name)} · ${esc(o.recipient.phone)}<br>` : ''}${esc(o.address)}<br>Pago: ${o.pay}</p><table width="100%" cellpadding="6" border="1" style="border-collapse:collapse"><tr><th>Producto</th><th>Cant.</th><th>Total</th></tr>${rows}</table><p>Subtotal ${money(o.subtotal)}<br>Envío ${money(o.shipping)}<br>Impuestos ${money(o.tax)}<br><b>Total ${money(o.total)}</b></p></body>`, 'text/html')
     notify('Comprobante descargado')
   }
 
   return (
     <div>
-      <div className="mb-4 flex flex-wrap items-center gap-3"><h1 className="text-lg font-extrabold text-neutral-800">DETALLES DEL PEDIDO {orderCode(o.id).startsWith('#') ? orderCode(o.id) : '#' + orderCode(o.id)}</h1><Badge>{o.status}</Badge><Link to="/cuenta/pedidos" className="ml-auto text-[11px] font-bold text-jar-600 hover:underline">← Volver a mis pedidos</Link></div>
+      <div className="mb-4 flex flex-wrap items-center gap-3"><h1 className="text-lg font-extrabold text-neutral-800">DETALLES DEL PEDIDO {orderCode(o.id).startsWith('#') ? orderCode(o.id) : '#' + orderCode(o.id)}</h1><Badge>{o.status}</Badge><Link to="/cuenta/pedidos" className="ml-auto text-[11px] font-bold text-jar-700 hover:underline">← Volver a mis pedidos</Link></div>
       <div className="grid gap-4 lg:grid-cols-[1fr_300px]">
         <div className="space-y-4">
           <section className="card p-5">
@@ -178,11 +177,11 @@ export function OrderDetail() {
         <div className="space-y-4">
           <section className="card p-5">
             <h2 className="mb-3 text-xs font-extrabold">Detalles del Pedido</h2>
-            <dl className="space-y-2 text-[11px]">{[['Cliente', o.customer], ['Fecha', fmtDate(o.date)], ['Dirección', o.address], ['Pago', o.pay === 'Visa' ? 'Visa •••• 4821' : o.pay]].map(([k, v]) => <div key={k} className="flex justify-between gap-3"><dt className="text-neutral-500">{k}</dt><dd className="text-right font-semibold">{v}</dd></div>)}<div className="flex items-center justify-between"><dt className="text-neutral-500">Estado</dt><dd><Badge>{o.status}</Badge></dd></div></dl>
+            <dl className="space-y-2 text-[11px]">{[['Cliente', o.customer], ['Fecha', fmtDate(o.date)], ...(o.recipient ? [['Recibe', o.recipient.name], ['Teléfono', o.recipient.phone]] : []), ['Dirección', o.address], ['Pago', o.pay === 'Visa' ? 'Visa •••• 4821' : o.pay]].map(([k, v]) => <div key={k} className="flex justify-between gap-3"><dt className="text-neutral-500">{k}</dt><dd className="text-right font-semibold">{v}</dd></div>)}<div className="flex items-center justify-between"><dt className="text-neutral-500">Estado</dt><dd><Badge>{o.status}</Badge></dd></div></dl>
           </section>
           <section className="card flex flex-col p-5">
             <h2 className="mb-3 text-xs font-extrabold">Total del Pedido</h2>
-            <dl className="space-y-1.5 text-[11px] text-neutral-600">{[['Subtotal', o.subtotal], ['Envío', o.shipping], ['Impuestos', o.tax]].map(([k, v]) => <div key={k} className="flex justify-between"><dt>{k}</dt><dd className="font-semibold">{money(v)}</dd></div>)}{o.discount > 0 && <div className="flex justify-between text-emerald-600"><dt>Descuento</dt><dd>− {money(o.discount)}</dd></div>}</dl>
+            <dl className="space-y-1.5 text-[11px] text-neutral-600">{[['Subtotal', o.subtotal], ['Envío', o.shipping], ['Impuestos', o.tax]].map(([k, v]) => <div key={k} className="flex justify-between"><dt>{k}</dt><dd className="font-semibold">{money(v)}</dd></div>)}{o.discount > 0 && <div className="flex justify-between text-emerald-700"><dt>Descuento</dt><dd>− {money(o.discount)}</dd></div>}</dl>
             <div className="mt-3 flex items-baseline justify-between border-t border-neutral-100 pt-3"><span className="text-xs font-bold">Total</span><b className="text-2xl font-extrabold">{money(o.total)}</b></div>
             <button onClick={receipt} className="btn mt-5 w-full"><Download size={13} />DESCARGAR COMPROBANTE</button>
           </section>

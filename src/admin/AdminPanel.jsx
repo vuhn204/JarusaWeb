@@ -11,7 +11,6 @@ export const useAdminOrders = () => {
   return useMemo(() => orders.filter((o) => o.id >= 1000).sort((a, b) => b.id - a.id), [orders])
 }
 
-/* ───────────── PANEL ───────────── */
 export function AdminPanel() {
   const { products, users } = useApp()
   const nav = useNavigate()
@@ -41,7 +40,7 @@ export function AdminPanel() {
             {low.slice(0, 4).map((p) => (
               <li key={p.id} className="flex items-center gap-3"><ProductImg src={p.img} className="h-9 w-9 rounded-lg" /><div className="min-w-0 flex-1 text-[11px] leading-tight"><b className="block truncate">{p.name}</b><span className="text-neutral-400">{p.sku}</span></div><Badge>{p.stock === 0 ? 'Agotado' : 'Stock bajo'}</Badge><span className="w-14 text-right text-[10px] font-semibold text-neutral-500">{p.stock === 0 ? 'Agotado' : `Quedan ${p.stock}`}</span></li>
             ))}
-            {low.length === 0 && <li className="py-6 text-center text-xs text-neutral-500">Todo el inventario está al día 🎉</li>}
+            {low.length === 0 && <li className="py-6 text-center text-xs text-neutral-500">Todo el inventario está al día</li>}
           </ul>
         </section>
       </div>
@@ -58,7 +57,6 @@ export function AdminPanel() {
   )
 }
 
-/* ───────────── PRODUCTOS ───────────── */
 const EMPTY = { name: '', sku: '', cat: 'Labiales', price: '', stock: '', desc: '', img: '' }
 
 function ProductForm({ initial, onClose }) {
@@ -75,7 +73,7 @@ function ProductForm({ initial, onClose }) {
   }
   return (
     <form onSubmit={submit} className="grid gap-3 sm:grid-cols-[150px_1fr]">
-      <label className="grid aspect-square cursor-pointer place-items-center overflow-hidden rounded-xl border-2 border-dashed border-jar-300 bg-jar-50 text-center text-[10px] font-bold text-jar-400 hover:border-jar-500">
+      <label className="grid aspect-square cursor-pointer place-items-center overflow-hidden rounded-xl border-2 border-dashed border-jar-300 bg-jar-50 text-center text-[10px] font-bold text-jar-700 hover:border-jar-500">
         {f.img ? <img src={f.img} alt="" className="h-full w-full object-cover" /> : <span className="grid place-items-center gap-1"><ImagePlus size={22} />Subir foto</span>}
         <input type="file" accept="image/*" hidden onChange={async (e) => e.target.files[0] && setF({ ...f, img: await readImage(e.target.files[0]) })} />
       </label>
@@ -98,7 +96,7 @@ export function AdminProducts() {
   const [q, setQ] = useState('')
   const [cat, setCat] = useState('')
   const [st, setSt] = useState(state?.estado === 'low' ? 'low' : '')
-  const [form, setForm] = useState(null) // null | {} (nuevo) | producto
+  const [form, setForm] = useState(null)
   const [view, setView] = useState(null)
   const [del, setDel] = useState(null)
   const [sel, setSel] = useState([])
@@ -117,8 +115,8 @@ export function AdminProducts() {
       <div className="mb-4 flex items-center justify-between"><h1 className="text-lg font-extrabold text-neutral-800">GESTIÓN DE PRODUCTOS</h1><button onClick={() => setForm({})} className="btn"><Plus size={13} />NUEVO PRODUCTO</button></div>
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <div className="relative w-full max-w-xs"><Search size={12} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" /><input value={q} onChange={S(q, setQ)} placeholder="Buscar producto o SKU…" className="w-full rounded-full border border-neutral-200 bg-white py-2 pl-8 pr-3 text-[11px] focus:outline-none focus:ring-2 focus:ring-jar-200" /></div>
-        <select value={cat} onChange={S(cat, setCat)} className="rounded-full border border-neutral-200 bg-white px-4 py-2 text-[11px] font-medium"><option value="">Categoría</option>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select>
-        <select value={st} onChange={S(st, setSt)} className="rounded-full border border-neutral-200 bg-white px-4 py-2 text-[11px] font-medium"><option value="">Estado</option><option>Activo</option><option value="low">Stock bajo (≤10)</option><option>Agotado</option></select>
+        <select aria-label="Categoría" value={cat} onChange={S(cat, setCat)} className="rounded-full border border-neutral-200 bg-white px-4 py-2 text-[11px] font-medium"><option value="">Categoría</option>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select>
+        <select aria-label="Estado" value={st} onChange={S(st, setSt)} className="rounded-full border border-neutral-200 bg-white px-4 py-2 text-[11px] font-medium"><option value="">Estado</option><option>Activo</option><option value="low">Stock bajo (≤10)</option><option>Agotado</option></select>
         <span className="ml-auto text-[11px] text-neutral-500">{products.length} productos</span>
       </div>
       <div className="card overflow-hidden">

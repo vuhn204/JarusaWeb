@@ -1,8 +1,3 @@
-// ─────────────────────────────────────────────────────────────
-// DATOS DE EJEMPLO · Jarusa
-// Para agregar productos nuevos con foto: copia la imagen a /public/img
-// y añade un objeto más en PRODUCTS_SEED (o créalo desde el panel Admin).
-// ─────────────────────────────────────────────────────────────
 export const CREDENTIALS = [
   { email: 'user@hola.com', password: 'user12345', role: 'user', name: 'Ana Pérez', first: 'Ana María', last: 'Pérez Quispe', phone: '+51 987 654 321', points: 350 },
   { email: 'admin@hola.com', password: 'admin12345', role: 'admin', name: 'Admin Jarusa', first: 'Admin', last: 'Jarusa', phone: '+51 999 000 111', points: 0 },
@@ -38,7 +33,6 @@ export const ACCENTS = ['#D01A78', '#8F0C52', '#E0338A', '#5E0835', '#F59BC4']
 export const STATUSES = ['Entregado', 'En camino', 'Pendiente', 'Cancelado']
 export const PAYMENTS = ['Visa', 'Yape', 'Plin', 'Contra entrega']
 
-// ── helpers ──────────────────────────────────────────────────
 export const money = (n) => 'S/ ' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 export const daysAgo = (n, h = 10, m = 0) => { const d = new Date(); d.setDate(d.getDate() - n); d.setHours(h, m, 0, 0); return d.toISOString() }
 export const fmtDate = (iso) => { const d = new Date(iso); return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}` }
@@ -61,7 +55,6 @@ const ex = (id, customer, email, d, items, total, pay, status, full = false) => 
   pay, status, address: 'Av. Larco 1234, Miraflores',
 })
 
-// Pedidos del panel admin (1001–1008) + historial de Ana (001–023)
 export function buildOrders() {
   const admin = [
     ex(1008, 'Valeria Gonzales', 'valeria@correo.com', 2, [{ id: 'p5', qty: 1 }, { id: 'p8', qty: 1 }], 76.8, 'Visa', 'Entregado', true),

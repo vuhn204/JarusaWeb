@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Heart, ImagePlus, Minus, Plus } from 'lucide-react'
+import { Heart, Minus, Plus } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import SubNav from '../components/SubNav'
 import { Modal, ProductImg } from '../components/ui'
@@ -23,7 +23,7 @@ export function ProductModal({ product, onClose }) {
             {product.oldPrice && <s className="text-xs text-neutral-500"><span className="sr-only">Precio anterior: </span>{money(product.oldPrice)}</s>}
           </div>
           {product.promoUntil && <p className="mt-1 text-[11px] font-semibold text-jar-700">Promoción válida hasta el {new Date(product.promoUntil).toLocaleDateString('es-PE')}</p>}
-          <p className={`mt-1 text-[11px] font-semibold ${product.stock > 0 ? 'text-emerald-600' : 'text-rose-600'}`}>{product.stock > 0 ? `${product.stock} unidades disponibles` : 'Agotado'}</p>
+          <p className={`mt-1 text-[11px] font-semibold ${product.stock > 0 ? 'text-emerald-700' : 'text-rose-600'}`}>{product.stock > 0 ? `${product.stock} unidades disponibles` : 'Agotado'}</p>
           <div className="mt-auto flex items-center gap-2 pt-5">
             <div className="flex items-center rounded-full border border-neutral-200">
               <button onClick={() => setQty(Math.max(1, qty - 1))} className="grid h-8 w-8 place-items-center" aria-label="Reducir cantidad"><Minus size={12} /></button>
@@ -53,37 +53,24 @@ export function ProductCard({ p, onOpen }) {
       <div className="p-3">
         <h3 className="truncate text-xs font-bold text-neutral-800">{p.name}</h3>
         <p className="mt-0.5 text-sm font-extrabold text-neutral-700">{money(p.price)} {p.oldPrice && <s className="ml-1 text-[10px] font-medium text-neutral-500"><span className="sr-only">Precio anterior: </span>{money(p.oldPrice)}</s>}{p.stock <= 0 && <span className="sr-only"> · Agotado</span>}</p>
-        <button disabled={p.stock <= 0} onClick={() => addToCart(p.id)} aria-label={p.stock <= 0 ? `${p.name} agotado` : `Añadir ${p.name} al carrito`} className="mt-2.5 w-full rounded-full border border-neutral-300 py-1.5 text-[10px] font-bold tracking-wide text-neutral-700 transition hover:border-jar-500 hover:bg-jar-600 hover:text-white disabled:opacity-40 disabled:hover:border-neutral-300 disabled:hover:bg-transparent disabled:hover:text-neutral-700">AÑADIR AL CARRITO</button>
+        <button disabled={p.stock <= 0} onClick={() => addToCart(p.id)} aria-label={`Añadir al carrito: ${p.name}${p.stock <= 0 ? ', agotado' : ''}`} className="mt-2.5 w-full rounded-full border border-neutral-300 py-1.5 text-[10px] font-bold tracking-wide text-neutral-700 transition hover:border-jar-500 hover:bg-jar-600 hover:text-white disabled:opacity-40 disabled:hover:border-neutral-300 disabled:hover:bg-transparent disabled:hover:text-neutral-700">AÑADIR AL CARRITO</button>
       </div>
     </article>
   )
 }
-
-// Tarjeta vacía: espacio reservado para un producto futuro
-export const EmptyCard = () => (
-  <div aria-hidden="true" className="rounded-2xl border-2 border-dashed border-jar-200 bg-white/60 p-0 text-jar-300">
-    <div className="grid aspect-[5/4] w-full place-items-center rounded-t-2xl bg-jar-50"><ImagePlus size={28} /></div>
-    <div className="space-y-2 p-3">
-      <div className="h-2.5 w-3/4 rounded bg-neutral-100" />
-      <div className="h-3 w-1/3 rounded bg-neutral-100" />
-      <div className="mt-2 rounded-full border border-dashed border-neutral-200 py-1.5 text-center text-[10px] font-bold text-neutral-300">PRÓXIMAMENTE</div>
-    </div>
-  </div>
-)
 
 export default function Shop() {
   const { products } = useApp()
   const [q, setQ] = useState('')
   const [cat, setCat] = useState('Todas')
   const [open, setOpen] = useState(null)
-  // Enlace directo a un producto (por ejemplo, desde un aviso de bajada de precio)
   const [params, setParams] = useSearchParams()
   const linked = params.get('producto')
   useEffect(() => {
     if (!linked) return
     const p = products.find((x) => x.id === linked)
     if (p) setOpen(p)
-  }, [linked]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [linked])
   const closeProduct = () => { setOpen(null); if (linked) setParams({}, { replace: true }) }
 
   const list = useMemo(() => products.filter((p) => {
@@ -93,7 +80,6 @@ export default function Shop() {
   }), [products, q, cat])
 
   const title = cat === 'novedad' ? 'NOVEDADES' : cat === 'oferta' ? 'OFERTAS' : cat === 'Todas' ? 'PRODUCTOS DESTACADOS' : cat.toUpperCase()
-  const empties = q || cat !== 'Todas' ? 0 : 4 + ((4 - (list.length % 4)) % 4)
 
   return (
     <div className="bg-white">
@@ -115,7 +101,6 @@ export default function Shop() {
         {list.length === 0 && <p className="py-10 text-center text-xs text-neutral-500">No encontramos productos con ese filtro. <button className="font-bold text-jar-600 underline" onClick={() => { setQ(''); setCat('Todas') }}>Ver todo</button></p>}
         <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
           {list.map((p) => <ProductCard key={p.id} p={p} onOpen={setOpen} />)}
-          {Array.from({ length: empties }, (_, i) => <EmptyCard key={'e' + i} />)}
         </div>
       </section>
 

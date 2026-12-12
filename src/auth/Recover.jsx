@@ -4,6 +4,7 @@ import { KeyRound, Mail, ShieldCheck } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { Field, PasswordInput } from '../components/ui'
 import { SplitShell, Title } from './AuthShell'
+import { PW_HINT, isEmail, pwChecks } from '../utils/validate'
 
 export function Recover() {
   const { startReset, notify } = useApp()
@@ -12,7 +13,7 @@ export function Recover() {
   const [err, setErr] = useState('')
   const submit = (e) => {
     e.preventDefault()
-    if (!/^\S+@\S+\.\S+$/.test(email)) return setErr('Escribe un correo válido.')
+    if (!isEmail(email)) return setErr('Escribe un correo válido, por ejemplo nombre@correo.com.')
     const code = startReset(email)
     if (!code) return setErr('No encontramos una cuenta con ese correo.')
     notify(`Código de prueba: ${code} (en producción llegaría por correo)`)
@@ -20,9 +21,9 @@ export function Recover() {
   }
   return (
     <SplitShell>
-      <Title icon={<Mail size={18} />} sub="Ingresa tu correo de Gmail y te enviaremos un código de 6 dígitos para restablecer tu contraseña.">RECUPERAR CONTRASEÑA</Title>
+      <Title icon={<Mail size={18} />} sub="Ingresa el correo de tu cuenta y te enviaremos un código de 6 dígitos para restablecer tu contraseña.">RECUPERAR CONTRASEÑA</Title>
       <form onSubmit={submit} className="space-y-3" noValidate>
-        <Field label="Correo Electrónico"><input className="input" type="email" placeholder="tucorreo@gmail.com" value={email} onChange={(e) => { setEmail(e.target.value); setErr('') }} /></Field>
+        <Field label="Correo Electrónico"><input className="input" type="email" placeholder="tucorreo@ejemplo.com" value={email} onChange={(e) => { setEmail(e.target.value); setErr('') }} /></Field>
         {err && <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-[11px] font-medium text-rose-700">{err}</p>}
         <button className="btn w-full">ENVIAR CÓDIGO</button>
       </form>
@@ -100,12 +101,12 @@ export function NewPassword() {
   const [err, setErr] = useState('')
   if (!reset) return <Navigate to="/recuperar" replace />
 
-  const checks = [pw.length >= 8, /[A-Z]/.test(pw), /\d/.test(pw)]
+  const checks = pwChecks(pw)
   const score = checks.filter(Boolean).length
   const label = ['Débil', 'Débil', 'Media', 'Buena'][score]
   const submit = (e) => {
     e.preventDefault()
-    if (score < 3) return setErr('Mínimo 8 caracteres, 1 mayúscula y 1 número.')
+    if (score < 3) return setErr(PW_HINT)
     if (pw !== pw2) return setErr('Las contraseñas no coinciden.')
     finishReset(pw)
     notify('Contraseña actualizada. Ya puedes iniciar sesión.')

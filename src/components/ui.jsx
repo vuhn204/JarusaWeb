@@ -61,8 +61,6 @@ export function usePaged(list, size) {
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 const focusables = (root) => Array.from(root.querySelectorAll(FOCUSABLE)).filter((el) => el.getClientRects().length > 0)
 
-/* Ventana modal accesible: el foco entra al abrir, Tab / Mayús+Tab quedan dentro,
-   Escape cierra y el foco vuelve al botón que la abrió. */
 export function Modal({ open, onClose, title, children, width = 'max-w-lg' }) {
   const dialogRef = useRef(null)
   const closeRef = useRef(onClose)
@@ -88,7 +86,6 @@ export function Modal({ open, onClose, title, children, width = 'max-w-lg' }) {
     document.addEventListener('keydown', onKey)
     return () => {
       document.removeEventListener('keydown', onKey)
-      // devuelve el foco solo si la ventana realmente se cerró (no en un re-montaje)
       if (opener && typeof opener.focus === 'function') setTimeout(() => { if ((!dialog || !dialog.isConnected) && opener.isConnected) opener.focus() }, 0)
     }
   }, [open])
@@ -106,8 +103,6 @@ export function Modal({ open, onClose, title, children, width = 'max-w-lg' }) {
   )
 }
 
-/* Avisos: dos regiones live siempre presentes (cortés para éxito/información,
-   «alert» para errores) y una tarjeta visual con botón para cerrarla. */
 const TONE = { err: 'Error', ok: 'Éxito', info: 'Aviso' }
 export function Toast() {
   const { toast, a11y, dismissToast } = useApp()
@@ -120,7 +115,6 @@ export function Toast() {
     </>
   )
   if (!toast) return live
-  // Modo sordos: aviso grande arriba con texto + icono + destello en todo el borde de la pantalla
   if (a11y.deaf) {
     return (
       <>
@@ -171,7 +165,6 @@ export const Field = ({ label, children, className = '' }) => (
   </label>
 )
 
-// Imagen de producto, o espacio vacío listo para recibir una foto
 export const ProductImg = ({ src, alt = '', className = '' }) =>
   src ? (
     <img src={src} alt={alt} loading="lazy" className={`object-cover ${className}`} />
@@ -185,7 +178,6 @@ export const Check16 = ({ on, onChange, label }) => (
   </button>
 )
 
-// Lee una imagen del disco y la devuelve como dataURL (reducida) para previsualizar / guardar
 export const readImage = (file, max = 600) =>
   new Promise((resolve) => {
     const fr = new FileReader()
@@ -208,4 +200,28 @@ export function download(filename, text, type = 'text/plain') {
   const a = document.createElement('a')
   a.href = url; a.download = filename; a.click()
   setTimeout(() => URL.revokeObjectURL(url), 500)
+}
+
+const TERMS = [
+  ['Compras', 'Los precios están en soles e incluyen los impuestos que se muestran en el resumen del pedido. Un pedido se confirma cuando el pago se aprueba o, si eliges contra entrega, cuando lo registramos.'],
+  ['Envíos', 'Enviamos a todo el Perú. El envío cuesta S/ 8.00 y es gratis desde S/ 100.00. La fecha de entrega que ves al comprar es una estimación.'],
+  ['Cambios y devoluciones', 'Puedes pedir un cambio o devolución dentro de los 7 días posteriores a la entrega si el producto está cerrado y sin usar. Escríbenos desde «Ayuda por escrito», al pie de cualquier página.'],
+  ['Tus datos', 'Usamos tu nombre, correo, teléfono y dirección solo para gestionar tus pedidos y tu cuenta. No los vendemos ni los compartimos con terceros con fines comerciales.'],
+  ['Puntos Jarusa Plus', 'Ganas 1 punto por cada sol pagado. Los puntos no son canjeables por dinero.'],
+]
+export function TermsCheck({ checked, onChange }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="flex flex-wrap items-center gap-x-1.5 text-[11px] text-neutral-600">
+      <label className="flex items-center gap-1.5"><input type="checkbox" checked={checked} onChange={onChange} className="accent-jar-600" />Acepto los Términos y Condiciones</label>
+      <button type="button" onClick={() => setOpen(true)} className="font-bold text-jar-700 underline hover:text-jar-600">(leer)</button>
+      <Modal open={open} onClose={() => setOpen(false)} title="Términos y Condiciones">
+        <div className="space-y-3 text-xs leading-relaxed text-neutral-700">
+          {TERMS.map(([t, d]) => <section key={t}><h3 className="font-extrabold text-neutral-800">{t}</h3><p>{d}</p></section>)}
+          <p className="text-[11px] text-neutral-500">Jarusa es un proyecto académico: los pagos son simulados y no se realizan cobros reales.</p>
+          <div className="flex justify-end"><button type="button" onClick={() => setOpen(false)} className="btn">ENTENDIDO</button></div>
+        </div>
+      </Modal>
+    </div>
+  )
 }

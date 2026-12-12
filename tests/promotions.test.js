@@ -1,5 +1,3 @@
-// Pruebas de la lógica de anuncios, descuentos y avisos a la lista de deseos.
-// Ejecutar: npm test   (usa node:test, sin dependencias extra)
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { annState, announcementNotes, applyPriceEdit, effectiveProducts, interestedUsers, reconcilePriceDrops, validateAnnouncement } from '../src/services/promotions.js'
@@ -14,7 +12,6 @@ const P = [
 const W = { 'ana@x.com': ['p1'], 'luis@x.com': ['p1', 'p2'], 'eva@x.com': [] }
 const promo = (o = {}) => ({ id: 'a1', kind: 'promocion', title: 'Promo labial', body: 'Precio especial esta semana', productId: 'p1', promoPrice: 30, status: 'publicado', publishAt: iso(NOW - H), expiresAt: iso(NOW + 24 * H), updatedAt: 'u1', ...o })
 
-// primera pasada: registra precios sin avisar (estado inicial)
 const baseline = (products) => reconcilePriceDrops({ products: effectiveProducts(products, [], NOW), now: NOW }).lastPrices
 
 test('estado del anuncio según estado y fechas', () => {
@@ -48,10 +45,8 @@ test('descuento real: avisa solo a quien tiene el producto en su lista de deseos
 test('sin duplicados: la misma actualización no se avisa dos veces', () => {
   const shown = effectiveProducts(P, [promo()], NOW)
   const first = reconcilePriceDrops({ products: shown, lastPrices: baseline(P), wishlists: W, now: NOW })
-  // repetir con el estado ya actualizado
   const again = reconcilePriceDrops({ products: shown, lastPrices: first.lastPrices, wishlists: W, sentKeys: first.notes.map((x) => x.key), now: NOW })
   assert.equal(again.notes.length, 0)
-  // repetir con precios antiguos (p. ej. doble ejecución) pero con las claves ya enviadas
   const replay = reconcilePriceDrops({ products: shown, lastPrices: baseline(P), wishlists: W, sentKeys: first.notes.map((x) => x.key), now: NOW })
   assert.equal(replay.notes.length, 0)
 })
@@ -70,7 +65,6 @@ test('respeta estado y vigencia: borrador, programada o vencida no bajan el prec
     assert.equal(shown[0].price, 40)
     assert.equal(reconcilePriceDrops({ products: shown, lastPrices: last, wishlists: W, now: NOW }).notes.length, 0)
   }
-  // la promoción programada avisa cuando entra en vigencia
   const later = effectiveProducts(P, [promo({ publishAt: iso(NOW + H) })], NOW + 2 * H)
   assert.equal(later[0].price, 30)
   assert.equal(reconcilePriceDrops({ products: later, lastPrices: last, wishlists: W, now: NOW + 2 * H }).notes.length, 2)
@@ -88,7 +82,6 @@ test('rebaja editando el producto: guarda precio anterior y avisa', () => {
   assert.equal(edited.oldPrice, 50)
   const res = reconcilePriceDrops({ products: effectiveProducts([P[0], edited], [], NOW), lastPrices: baseline(P), wishlists: W, now: NOW })
   assert.deepEqual(res.notes.map((n) => n.to), ['luis@x.com'])
-  // una segunda rebaja distinta del mismo producto sí es un aviso nuevo
   const edited2 = applyPriceEdit(edited, { price: 39 }, NOW + 1)
   const res2 = reconcilePriceDrops({ products: effectiveProducts([P[0], edited2], [], NOW + 1), lastPrices: res.lastPrices, wishlists: W, sentKeys: res.notes.map((n) => n.key), now: NOW + 1 })
   assert.equal(res2.notes.length, 1)

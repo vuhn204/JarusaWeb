@@ -1,4 +1,3 @@
-// Conexión SQLite, creación del esquema, datos de demostración y reconciliación de precios.
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -20,7 +19,6 @@ export function openDb(file = DEFAULT_DB) {
   return db
 }
 
-// Datos de demostración: solo si la base está vacía (nunca borra datos existentes)
 function seed(db) {
   if (db.prepare('SELECT COUNT(*) n FROM users').get().n > 0) return
   const now = Date.now()
@@ -30,11 +28,10 @@ function seed(db) {
     const p = db.prepare('INSERT INTO products (id, name, price, old_price) VALUES (?, ?, ?, ?)')
     for (const x of PRODUCTS_SEED) p.run(x.id, x.name, x.price, x.oldPrice ?? null)
     const w = db.prepare('INSERT INTO wishlist_items (user_email, product_id, added_at) VALUES (?, ?, ?)')
-    for (const id of ['p5', 'p4']) w.run('user@hola.com', id, now) // misma lista inicial que tenía la demo
+    for (const id of ['p5', 'p4']) w.run('user@hola.com', id, now)
   })()
 }
 
-// ── lecturas con el formato que usa el frontend ──────────────
 export const rowToProduct = (r) => ({ id: r.id, name: r.name, price: r.price, oldPrice: r.old_price ?? undefined, priceUpdatedAt: r.price_updated_at ?? undefined })
 export const rowToAnn = (r) => ({
   id: r.id, kind: r.kind, title: r.title, body: r.body, productId: r.product_id, promoPrice: r.promo_price, img: r.img,
@@ -44,12 +41,6 @@ export const rowToAnn = (r) => ({
 export const allProducts = (db) => db.prepare('SELECT * FROM products').all().map(rowToProduct)
 export const allAnnouncements = (db) => db.prepare('SELECT * FROM announcements').all().map(rowToAnn)
 
-/**
- * Detecta rebajas reales del precio vigente y crea los avisos en SQLite.
- * Reutiliza las reglas de src/services/promotions.js. INSERT OR IGNORE sobre
- * UNIQUE(user_email, dedupe_key) garantiza que no haya duplicados.
- * Devuelve [{ productId, name, from, to, notified }] con los avisos realmente creados.
- */
 export function reconcile(db, now = Date.now()) {
   const shown = effectiveProducts(allProducts(db), allAnnouncements(db), now)
   const lastPrices = Object.fromEntries(db.prepare('SELECT * FROM product_price_state').all().map((r) => [r.product_id, { price: r.price, src: r.source }]))
@@ -74,7 +65,6 @@ export function reconcile(db, now = Date.now()) {
       for (const n of res.notes.filter((x) => x.productId === d.productId)) notified += ins.run({ annId: null, ...n }).changes
       drops.push({ ...d, notified })
     }
-    // anuncios vigentes: un aviso por cuenta (también para cuentas creadas después)
     for (const n of anns) for (const email of emails) ins.run({ ...n, to: email, productId: null, from: null, toPrice: null })
   })()
   return drops

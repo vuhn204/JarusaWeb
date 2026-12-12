@@ -5,14 +5,12 @@ import { useApp } from '../context/AppContext'
 import { kindLabel } from '../services/promotions'
 import { fmtDate, money } from '../data/mock'
 
-/* Novedades, anuncios y promociones vigentes publicados por la tienda (página pública). */
 export default function News() {
   const { publicAnnouncements, products, user, apiError } = useApp()
   const { hash } = useLocation()
   const [kind, setKind] = useState('todas')
   const list = publicAnnouncements.filter((a) => kind === 'todas' || a.kind === kind)
 
-  // si se llega desde un aviso (#anuncio-id), se lleva el foco a ese anuncio
   useEffect(() => {
     if (!hash) return
     const el = document.getElementById(hash.slice(1))

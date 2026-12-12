@@ -5,7 +5,6 @@ import { useApp } from '../context/AppContext'
 import { Avatar, Logo } from './ui'
 import { A11yMenu, Bell_ } from './A11y'
 
-/* Cierra un menú o panel al pulsar fuera o con Escape (el foco vuelve a su botón). */
 export function useClickOutside(open, close) {
   const ref = useRef(null)
   useEffect(() => {
@@ -23,7 +22,6 @@ export function useClickOutside(open, close) {
   return ref
 }
 
-/* Menú desplegable del panel (admin / cuenta) */
 function PanelMenu({ greet, items }) {
   const { user, logout } = useApp()
   const nav = useNavigate()
@@ -31,7 +29,7 @@ function PanelMenu({ greet, items }) {
   const ref = useClickOutside(open, () => setOpen(false))
   return (
     <div className="relative" ref={ref}>
-      <button onClick={() => setOpen(!open)} className="flex items-center gap-2 text-[11px] font-semibold text-white" aria-label={`Menú de cuenta de ${user?.name || 'usuario'}`} aria-expanded={open}>
+      <button onClick={() => setOpen(!open)} className="flex items-center gap-2 text-[11px] font-semibold text-white" aria-label={`${greet.trim()}, menú de cuenta`} aria-expanded={open}>
         <span className="hidden sm:inline">{greet}</span>
         <Avatar name={user?.name} photo={user?.photo} size="h-7 w-7" text="text-[10px]" ring="bg-white !text-jar-700" />
         <ChevronDown size={13} />
@@ -48,7 +46,6 @@ function PanelMenu({ greet, items }) {
   )
 }
 
-/* Menú de la tienda (icono de ajustes) */
 function StoreMenu() {
   const { user, logout } = useApp()
   const nav = useNavigate()
@@ -70,15 +67,6 @@ function StoreMenu() {
   )
 }
 
-/**
- * Header único de Jarusa.
- *  - variant="store": tienda y landing (invitado o con sesión)
- *  - variant="panel": panel de admin y cuenta de usuario
- *
- * Usa una grilla de 3 columnas (1fr · auto · 1fr): el logo queda SIEMPRE
- * centrado sin importar cuánto ocupen los lados, y la altura es fija (h-14)
- * para que no suba ni baje entre páginas.
- */
 export default function Header({ variant = 'store', admin = false }) {
   const { user, cartCount } = useApp()
   const first = user?.name?.split(' ')[0]
@@ -88,7 +76,7 @@ export default function Header({ variant = 'store', admin = false }) {
   if (variant === 'panel') {
     home = admin ? '/admin' : '/'
     left = admin
-      ? <span className="rounded bg-white/20 px-2 py-1 text-[9px] font-bold tracking-widest">PANEL ADMIN</span>
+      ? <span className="rounded bg-black/20 px-2 py-1 text-[9px] font-bold tracking-widest">PANEL ADMIN</span>
       : <Link to="/tienda" className="hidden items-center gap-1.5 text-[11px] font-semibold hover:underline sm:flex"><Store size={14} />Tienda</Link>
     right = (
       <div className="flex items-center gap-3">
@@ -112,7 +100,7 @@ export default function Header({ variant = 'store', admin = false }) {
         <Link to="/tienda" aria-label="Buscar en la tienda"><Search size={16} /></Link>
         <Link to="/carrito" className="relative" aria-label={`Carrito, ${cartCount} ${cartCount === 1 ? 'producto' : 'productos'}`}>
           <ShoppingBag size={16} />
-          {cartCount > 0 && <span aria-hidden="true" className="absolute -right-2 -top-2 grid h-4 min-w-4 place-items-center rounded-full bg-white px-1 text-[9px] font-extrabold text-jar-700">{cartCount}</span>}
+          {cartCount > 0 && <span aria-hidden="true" className="keep-white absolute -right-2 -top-2 grid h-4 min-w-4 place-items-center rounded-full bg-white px-1 text-[9px] font-extrabold text-jar-700">{cartCount}</span>}
         </Link>
         <StoreMenu />
       </div>

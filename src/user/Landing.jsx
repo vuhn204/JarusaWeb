@@ -22,7 +22,7 @@ const INCLUSION = [
   { id: 'dalt', tab: 'Daltonismo', Icon: Palette, title: 'Colores que se adaptan a ti', text: 'Elegir un labial no debería ser una adivinanza. Si ves distinto el rojo, el verde o el azul, la tienda entera cambia su paleta a una que sí distingues, incluidos los avisos de éxito y error.',
     steps: ['Toca el icono de la personita en la barra superior.', 'En «Daltonismo» activa tu tipo: protanopía (rojos), deuteranopía (verdes) o tritanopía (azules).', 'Si te molesta la luz, cambia a «Oscuro» en «Apariencia». Tu elección se recuerda.'], cta: 'Probar protanopía', act: (a) => a.setA({ cb: 'protan' }) },
   { id: 'ciego', tab: 'Ceguera y baja visión', Icon: Eye, title: 'Compra fácil, sin enredos', text: 'Creamos un modo de compra en una sola página, ordenado y con descripciones completas, pensado para tu lector de pantalla. Eliges, revisas y pagas sin perderte entre menús.',
-    steps: ['Con tu lector, el primer enlace de cualquier página es «Ir a Compra fácil».', 'También funciona el atajo Alt + Mayús + E, o el botón del menú de accesibilidad.', 'Activa «Modo lector de pantalla» para un foco más visible y sin carruseles automáticos.'], cta: 'Abrir Compra fácil', to: '/compra-facil' },
+    steps: ['Con tu lector, el primer enlace de cualquier página es «Ir a Compra fácil».', 'También funciona el atajo Alt + Mayús + E, o el botón del menú de accesibilidad.', 'Con baja visión, elige «Alto contraste» en «Apariencia» y activa «Texto más grande».', 'Activa «Modo lector de pantalla» para un foco más visible y sin carruseles automáticos.'], cta: 'Abrir Compra fácil', to: '/compra-facil' },
   { id: 'sordo', tab: 'Sordera e hipoacusia', Icon: Ear, title: 'Todo se ve, nada depende del sonido', text: 'Cada aviso importante se muestra con texto, icono y un destello en pantalla, y puede vibrar tu móvil. Además, la campanita guarda el historial de tus compras y pedidos.',
     steps: ['Abre el menú de accesibilidad (la personita).', 'En «Sordera e hipoacusia» activa «Alertas visuales» y, si quieres, «Vibración».', 'Revisa la campanita para ver si tu compra fue exitosa o si tu pedido está por llegar.'], cta: 'Activar alertas visuales', act: (a) => a.setA({ deaf: true }) },
 ]
@@ -82,7 +82,6 @@ export default function Landing() {
   const [tes, setTes] = useState(0)
   const [story, setStory] = useState(false)
 
-  // sin rotación automática con «Modo lector de pantalla» o si el sistema pide reducir movimiento
   const still = a11y.sr || (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
   useEffect(() => {
     if (still) return
@@ -96,28 +95,25 @@ export default function Landing() {
   }, [still])
 
   const t = TESTIMONIALS[tes]
-  // Con sesión va directo a la tienda; sin sesión, al login
   const shopTo = user ? '/tienda' : '/login'
   const featured = products.filter((p) => p.stock > 0).slice(0, 4)
 
   return (
     <div className="bg-white">
-      {/* Hero */}
-      <section className="relative isolate flex min-h-[340px] items-center overflow-hidden bg-[#7b5547]">
+      <section className="hero relative isolate flex min-h-[340px] items-center overflow-hidden bg-[#7b5547]">
         <img src="/img/display-charm.jpg" alt="" className="absolute inset-y-0 right-0 -z-10 h-full w-full object-cover object-center md:w-[48%]" />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#7b5547] from-50% via-[#7b5547]/75 to-transparent" />
+        <div className="hero-veil absolute inset-0 -z-10 bg-gradient-to-r from-[#7b5547] from-50% via-[#7b5547]/75 to-transparent" />
         <div className="px-6 py-14 text-white md:px-16">
           <h1 className="text-3xl font-medium leading-tight tracking-wide md:text-[44px]">LA CIENCIA DE LA<br />BELLEZA <i className="font-logo text-[1.15em] font-normal">natural</i></h1>
-          <p className="mt-3 max-w-xs text-xs text-white/85">Cosmética inspirada en la naturaleza, formulada con ciencia.</p>
+          <p className="mt-3 max-w-xs text-xs text-white">Cosmética inspirada en la naturaleza, formulada con ciencia.</p>
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <Link to={shopTo} className="btn">{user ? 'IR A LA TIENDA' : 'EMPIEZA A COMPRAR'}<ArrowRight size={14} /></Link>
             <button onClick={() => setStory(true)} className="rounded-full border border-white/70 px-6 py-2.5 text-xs font-bold tracking-wide text-white transition hover:bg-white/15">NUESTRA HISTORIA</button>
           </div>
-          {!user && <p className="mt-3 text-[11px] text-white/80">¿Primera vez? <Link to="/registro" className="font-bold underline underline-offset-4">Crea tu cuenta</Link> y acumula puntos Jarusa Plus.</p>}
+          {!user && <p className="mt-3 text-[11px] text-white">¿Primera vez? <Link to="/registro" className="font-bold underline underline-offset-4">Crea tu cuenta</Link> y acumula puntos Jarusa Plus.</p>}
         </div>
       </section>
 
-      {/* Beneficios */}
       <section className="border-b border-neutral-100 bg-jar-50/60">
         <ul className="mx-auto grid max-w-6xl grid-cols-2 gap-4 px-6 py-5 md:grid-cols-4">
           {BENEFICIOS.map(([Icon, title, sub]) => (
@@ -131,7 +127,6 @@ export default function Landing() {
 
       <Inclusion />
 
-      {/* Productos destacados */}
       <section className="mx-auto max-w-6xl px-6 pt-10">
         <div className="mb-4 flex items-end justify-between">
           <div><Heading>Lo más querido</Heading></div>
@@ -153,7 +148,6 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* Filosofía · Colecciones · Testimonios */}
       <section className="mx-auto grid max-w-6xl gap-8 px-6 py-10 md:grid-cols-3">
         <div>
           <Heading>Filosofía</Heading>
@@ -178,7 +172,6 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* Llamado a la acción */}
       <section className="mx-auto max-w-6xl px-6 pb-12">
         <div className="relative overflow-hidden rounded-3xl bg-brand px-6 py-10 text-center text-white md:px-12">
           <span className="pointer-events-none absolute -left-16 -top-16 h-52 w-52 rounded-full border border-white/20" />
@@ -186,13 +179,13 @@ export default function Landing() {
           {user ? (
             <>
               <h2 className="text-xl font-extrabold md:text-2xl">Tu próxima rutina te espera</h2>
-              <p className="mx-auto mt-2 max-w-md text-xs text-white/85">Descubre las novedades y ofertas de la semana.</p>
+              <p className="mx-auto mt-2 max-w-md text-xs text-white">Descubre las novedades y ofertas de la semana.</p>
               <Link to="/tienda" className="mt-5 keep-white inline-flex items-center gap-2 rounded-full bg-white px-7 py-2.5 text-xs font-bold text-jar-700 shadow-md transition hover:bg-jar-50">IR A LA TIENDA<ArrowRight size={14} /></Link>
             </>
           ) : (
             <>
               <h2 className="text-xl font-extrabold md:text-2xl">Empieza a comprar</h2>
-              <p className="mx-auto mt-2 max-w-md text-xs text-white/85">Inicia sesión o crea tu cuenta gratis y acumula puntos Jarusa Plus en cada pedido.</p>
+              <p className="mx-auto mt-2 max-w-md text-xs text-white">Inicia sesión o crea tu cuenta gratis y acumula puntos Jarusa Plus en cada pedido.</p>
               <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
                 <Link to="/login" className="keep-white rounded-full bg-white px-7 py-2.5 text-xs font-bold text-jar-700 shadow-md transition hover:bg-jar-50">INICIAR SESIÓN</Link>
                 <Link to="/registro" className="rounded-full border border-white/80 px-7 py-2.5 text-xs font-bold text-white transition hover:bg-white/15">REGISTRARSE</Link>

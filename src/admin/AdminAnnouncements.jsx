@@ -5,7 +5,6 @@ import { Badge, Field, Modal, Pagination, ProductImg, readImage, usePaged } from
 import { fmtTime, money } from '../data/mock'
 import { ANN_KINDS, ANN_STATES, annState, kindLabel } from '../services/promotions'
 
-// datetime-local <-> ISO (hora local de quien administra)
 const toLocal = (iso) => {
   if (!iso) return ''
   const d = new Date(iso)
